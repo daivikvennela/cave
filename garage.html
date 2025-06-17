@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Batman-Inspired 3D Garage (Batcave) - Three.js</title>
+  <style>
+    body { margin: 0; overflow: hidden; background: #101820; }
+    #loading {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      color: #fff; font-size: 2em; font-family: sans-serif;
+      z-index: 10;
+    }
+    #credit {
+      position: absolute;
+      bottom: 10px; right: 10px;
+      color: #888; font-size: 0.9em; font-family: sans-serif;
+      background: rgba(0,0,0,0.5); padding: 5px 10px; border-radius: 7px;
+      z-index: 10;
+    }
+  </style>
+</head>
+<body>
+  <div id="loading">Loading Garage...</div>
+  <div id="credit">Powered by Three.js | <a href="https://sketchfab.com/search?q=batcave&type=models" target="_blank" style="color:#0ff;">Find Batcave models</a></div>
+  <div class="nav-links">
+    <a href="#home" class="nav-link">Home</a>
+    <a href="#catwalk" class="nav-link">Catwalk</a>
+    <a href="#testcatwalk" class="nav-link">Test Catwalk</a>
+    <button class="nav-btn" id="batcaveHomeBtn">Batcave Home</button>
+    <button class="nav-btn" id="garageNavBtn">Garage</button>
+  </div>
+  <script type="module">
+    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
+    import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/loaders/GLTFLoader.js';
+    import { PointerLockControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/controls/PointerLockControls.js';
+
+    window.addEventListener('DOMContentLoaded', () => {
+      // Scene and Camera
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x101820);
+      const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+      camera.position.set(0, 5, 18);
+      // Renderer
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setClearColor(0x101820);
+      renderer.setPixelRatio(window.devicePixelRatio);
+      renderer.shadowMap.enabled = true;
+      document.body.appendChild(renderer.domElement);
+      renderer.domElement.style.position = 'fixed';
+      renderer.domElement.style.top = '0';
+      renderer.domElement.style.left = '0';
+      renderer.domElement.style.width = '100vw';
+      renderer.domElement.style.height = '100vh';
+      renderer.domElement.style.zIndex = '1';
+      // Lighting
+      const ambient = new THREE.AmbientLight(0x222244, 2.2);
+      scene.add(ambient);
+      const spot1 = new THREE.SpotLight(0xffff88, 2, 50, Math.PI / 8, 0.5, 1.2);
+      spot1.position.set(0, 20, 10);
+      spot1.castShadow = true;
+      scene.add(spot1);
+      const spot2 = new THREE.SpotLight(0x00aaff, 1.5, 40, Math.PI / 9, 0.5, 1.1);
+      spot2.position.set(-10, 15, -10);
+      spot2.castShadow = true;
+      scene.add(spot2);
+      const batSignal = new THREE.SpotLight(0xffff00, 1.2, 60, Math.PI / 7, 0.4, 1.7);
+      batSignal.position.set(10, 22, 0);
+      batSignal.castShadow = true;
+      scene.add(batSignal);
+      // Floor
+      const floorGeo = new THREE.PlaneGeometry(60, 60);
+      const floorMat = new THREE.MeshPhongMaterial({ color: 0x23272a, shininess: 12 });
+      const floor = new THREE.Mesh(floorGeo, floorMat);
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.y = 0;
+      floor.receiveShadow = true;
+      scene.add(floor);
+      // Fog for Batcave mood
+      scene.fog = new THREE.Fog(0x101820, 40, 90);
+      // Load Batcave Model
+      const loader = new GLTFLoader();
+      loader.load(
+        '/static/models/batcave/the_batcave.glb',
+        function (gltf) {
+          gltf.scene.traverse(child => {
+            if (child.isMesh) {
+              child.castShadow = true;
+              child.receiveShadow = true;
+            }
+          });
+          gltf.scene.scale.set(1, 1, 1);
+          gltf.scene.position.set(0, 0, 0);
+          scene.add(gltf.scene);
+          
+          // Show the loading screen with buttons
+          const loading = document.getElementById('loading');
+          if (loading) {
+            const buttons = loading.querySelector('.buttons');
+            if (buttons) {
+              const enterButton = document.getElementById('enter-button');
+              if (enterButton) {
+                enterButton.style.opacity = '1';
+                enterButton.addEventListener('click', () => {
+                  loading.style.display = 'none';
+                  const homeContainer = document.getElementById('home-container');
+                  if (homeContainer) homeContainer.style.display = 'block';
+                  const navBar = document.querySelector('.nav-bar');
+                  if (navBar) navBar.style.display = 'block';
+                  const fpsButton = document.getElementById('fps-button');
+                  if (fpsButton) fpsButton.style.display = 'block';
+                });
+              }
+            }
+          }
+        },
+        function (xhr) {
+          const loadingProgress = document.querySelector('.loading-progress');
+          const loadingText = document.querySelector('#loading p:nth-of-type(2)');
+          if (loadingProgress && loadingText) {
+            const progress = (xhr.loaded / xhr.total * 100).toFixed(0);
+            loadingProgress.style.width = `${progress}%`;
+            loadingText.textContent = `Loading Batcave... ${progress}%`;
+          }
+        },
+        function (error) {
+          showError('Failed to load Batcave model!', 'Check that the_batcave.glb exists and is valid.');
+          console.error('An error happened:', error);
+        }
+      );
+      // Simple Character (a small sphere)
+      const characterGeometry = new THREE.SphereGeometry(0.5, 32, 32);
+      const characterMaterial = new THREE.MeshStandardMaterial({ color: 0xff0000 });
+      const character = new THREE.Mesh(characterGeometry, characterMaterial);
+      character.position.set(0, 0.5, 0);
+      character.castShadow = true;
+      scene.add(character);
+      // PointerLockControls for mouse look and WASD movement
+      const controls = new PointerLockControls(character, renderer.domElement);
+      scene.add(controls.getObject());
+      // Movement variables
+      const moveSpeed = 0.1;
+      const keys = { w: false, a: false, s: false, d: false };
+      window.addEventListener('keydown', e => {
+        if (e.key.toLowerCase() in keys) keys[e.key.toLowerCase()] = true;
+      });
+      window.addEventListener('keyup', e => {
+        if (e.key.toLowerCase() in keys) keys[e.key.toLowerCase()] = false;
+      });
+      // Custom Button (a small cube)
+      const buttonGeometry = new THREE.BoxGeometry(1, 1, 1);
+      const buttonMaterial = new THREE.MeshStandardMaterial({ color: 0x00ff00 });
+      const button = new THREE.Mesh(buttonGeometry, buttonMaterial);
+      button.position.set(5, 0.5, 5);
+      button.castShadow = true;
+      button.name = 'customButton';
+      scene.add(button);
+      // Raycaster for button interaction
+      const raycaster = new THREE.Raycaster();
+      const mouse = new THREE.Vector2();
+      renderer.domElement.addEventListener('click', event => {
+        mouse.x = (event.clientX / renderer.domElement.clientWidth) * 2 - 1;
+        mouse.y = -(event.clientY / renderer.domElement.clientHeight) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+        const intersects = raycaster.intersectObject(button);
+        if (intersects.length > 0) {
+          alert('Custom button clicked!');
+        }
+      });
+      // Animate
+      function animate() {
+        requestAnimationFrame(animate);
+        if (controls.isLocked) {
+          if (keys.w) controls.moveForward(moveSpeed);
+          if (keys.s) controls.moveForward(-moveSpeed);
+          if (keys.a) controls.moveRight(-moveSpeed);
+          if (keys.d) controls.moveRight(moveSpeed);
+        }
+        renderer.render(scene, camera);
+      }
+      animate();
+      // Responsive resize
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+      // Error overlay helper
+      function showError(title, message) {
+        let errorDiv = document.getElementById('batcave-error');
+        if (!errorDiv) {
+          errorDiv = document.createElement('div');
+          errorDiv.id = 'batcave-error';
+          errorDiv.style.position = 'fixed';
+          errorDiv.style.top = '10px';
+          errorDiv.style.left = '50%';
+          errorDiv.style.transform = 'translateX(-50%)';
+          errorDiv.style.background = 'rgba(30,0,0,0.95)';
+          errorDiv.style.color = '#ff3333';
+          errorDiv.style.fontSize = '18px';
+          errorDiv.style.padding = '16px 32px';
+          errorDiv.style.borderRadius = '8px';
+          errorDiv.style.zIndex = '10000';
+          errorDiv.style.boxShadow = '0 2px 12px #000';
+          document.body.appendChild(errorDiv);
+        }
+        errorDiv.innerHTML = `<b>${title}</b><br>${message}`;
+        setTimeout(() => errorDiv.remove(), 8000);
+      }
+    });
+  </script>
+  <script>
+    document.getElementById('batcaveHomeBtn').onclick = function() {
+      window.location.href = 'index.html';
+    };
+  </script>
+</body>
+</html>
