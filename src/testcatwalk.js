@@ -110,6 +110,8 @@ export default class TestCatwalkScene {
     }
 
     setupMovement() {
+        this.direction = new THREE.Vector3();
+        this.velocity = new THREE.Vector3();
         document.addEventListener('keydown', (event) => {
             switch (event.code) {
                 case 'KeyW': this.moveForward = true; break;

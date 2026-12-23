@@ -1,14 +1,14 @@
+# Batcave
+
+Local Three.js Batcave experience.
+
 ## Setup
-Download [Node.js](https://nodejs.org/en/download/).
-Run the following commands:
 
-``` bash
-# Install dependencies (only the first time)
+```bash
 npm install
-
-# Run the local server at localhost:8080
 npm run dev
-
-# Build for production in the dist/ directory
-npm run build
 ```
+
+Then open the URL Vite prints (usually `http://127.0.0.1:5173/`).
+
+The cave model is stored with Git LFS. After cloning, run `git lfs pull` if the `.glb` file is only a pointer.

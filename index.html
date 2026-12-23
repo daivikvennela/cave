@@ -3,37 +3,56 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Daivik's Batcave</title>
+  <title>Batcave</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./src/style.css" />
 </head>
 <body>
   <!-- Loading Screen -->
   <div id="loading-screen">
-    <h1>DAIVIK'S BATCAVE</h1>
-    <p>ACCESSING SECURE FACILITY</p>
+    <p>INITIALIZING SYSTEMS</p>
     <div class="loading-bar">
       <div class="loading-progress"></div>
     </div>
-    <p>Initializing security protocols...</p>
+    <p>Loading facility...</p>
     <div class="buttons">
       <button id="enter-button">ENTER</button>
       <button id="catwalk-button">ENTER CATWALK</button>
     </div>
   </div>
 
-  <!-- Navigation Bar -->
-  <nav class="nav-bar">
-    <div class="nav-content">
-      <div class="nav-title">DAIVIK'S BATCAVE</div>
-      <div class="nav-links">
-        <a href="#home" class="nav-link">Home</a>
-        <a href="#catwalk" class="nav-link">Catwalk</a>
-        <a href="#testcatwalk" class="nav-link">Test Catwalk</a>
-        <button class="nav-btn" id="batcaveHomeBtn">Batcave Home</button>
-        <button class="nav-btn" id="garageNavBtn">Garage</button>
-      </div>
+  <!-- Modern Batcave HUD -->
+  <aside id="batcave-hud" aria-label="Batcave status display" hidden>
+    <div class="hud-header">
+      <span class="hud-tag">SYS // LIVE</span>
+      <span class="hud-clock" id="hud-clock">00:00:00</span>
     </div>
-  </nav>
+    <div class="hud-title">COMMAND INTERFACE</div>
+    <div class="hud-status">
+      <div class="hud-row"><span>STATUS</span><span class="hud-value online">ONLINE</span></div>
+      <div class="hud-row"><span>SECURITY</span><span class="hud-value">ARMED</span></div>
+      <div class="hud-row"><span>POWER</span><span class="hud-value" id="hud-power">98%</span></div>
+      <div class="hud-row"><span>LINK</span><span class="hud-value" id="hud-link">ENCRYPTED</span></div>
+      <div class="hud-row"><span>POS X</span><span class="hud-value" id="hud-pos-x">0.00</span></div>
+      <div class="hud-row"><span>POS Y</span><span class="hud-value" id="hud-pos-y">0.00</span></div>
+      <div class="hud-row"><span>POS Z</span><span class="hud-value" id="hud-pos-z">0.00</span></div>
+      <div class="hud-row"><span>GROUND</span><span class="hud-value" id="hud-ground">--</span></div>
+      <div class="hud-row"><span>MODE</span><span class="hud-value" id="hud-mode">WALK</span></div>
+      <div class="hud-row"><span>LIGHT</span><span class="hud-value" id="hud-light">OFF</span></div>
+    </div>
+    <div class="hud-actions">
+      <button type="button" id="hud-set-spawn" class="hud-btn">LOCK SPAWN</button>
+      <button type="button" id="hud-clear-spawn" class="hud-btn ghost">CLEAR</button>
+    </div>
+    <div class="hud-feed" id="hud-feed">
+      <div class="hud-line">> Boot sequence complete</div>
+      <div class="hud-line">> Sensor array calibrated</div>
+      <div class="hud-line">> Awaiting operator input</div>
+    </div>
+    <div class="hud-footer">WASD · SPACE JUMP · SPACE×2 FLY · SHIFT LIGHT</div>
+  </aside>
 
   <button id="fps-button">Enter FPS Mode</button>
   <div id="crosshair"></div>
@@ -52,14 +71,26 @@
   </div>
 
   <script type="module">
-    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
-    import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/loaders/GLTFLoader.js';
-    import { PointerLockControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/controls/PointerLockControls.js';
+    import { showScene, initSceneNavigation } from './src/sceneManager.js';
+    import {
+      loadSavedSpawn,
+      saveSpawn,
+      clearSavedSpawn,
+      setupChairScreenOverlays,
+      collectWalkMeshes,
+      createPlayerController
+    } from './src/homeGameplay.js';
 
-    window.addEventListener('DOMContentLoaded', () => {
+    initSceneNavigation();
+
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+    import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js';
+
+    function startBatcave() {
       // Scene and Camera
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x101820);
+      scene.background = new THREE.Color(0x000000);
 
       const camera = new THREE.PerspectiveCamera(
         60,
@@ -77,11 +108,14 @@
       }
       // Remove any existing canvas
       while (sceneContainer.firstChild) sceneContainer.removeChild(sceneContainer.firstChild);
-      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
       renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.setClearColor(0x101820);
-      renderer.setPixelRatio(window.devicePixelRatio);
-      renderer.shadowMap.enabled = true;
+      renderer.setClearColor(0x000000);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+      renderer.shadowMap.enabled = false;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 0.85;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
       sceneContainer.appendChild(renderer.domElement);
       renderer.domElement.style.position = 'absolute';
       renderer.domElement.style.top = '0';
@@ -90,33 +124,184 @@
       renderer.domElement.style.height = '100%';
       renderer.domElement.style.zIndex = '1';
 
-      // Lighting
-      const ambient = new THREE.AmbientLight(0x222244, 2.2);
+      // Soft fill only — screens stay dim so model colors remain readable
+      const ambient = new THREE.AmbientLight(0x1a2230, 0.22);
       scene.add(ambient);
-      const spot1 = new THREE.SpotLight(0xffff88, 2, 50, Math.PI / 8, 0.5, 1.2);
-      spot1.position.set(0, 20, 10);
-      spot1.castShadow = true;
-      scene.add(spot1);
-      const spot2 = new THREE.SpotLight(0x00aaff, 1.5, 40, Math.PI / 9, 0.5, 1.1);
-      spot2.position.set(-10, 15, -10);
-      spot2.castShadow = true;
-      scene.add(spot2);
-      const batSignal = new THREE.SpotLight(0xffff00, 1.2, 60, Math.PI / 7, 0.4, 1.7);
-      batSignal.position.set(10, 22, 0);
-      batSignal.castShadow = true;
-      scene.add(batSignal);
+      const hemi = new THREE.HemisphereLight(0x2a3344, 0x050508, 0.18);
+      scene.add(hemi);
 
-      // Floor
+      const screenLights = new THREE.Group();
+      scene.add(screenLights);
+
+      function isScreenMesh(child) {
+        if (!child.isMesh) return false;
+        const materials = Array.isArray(child.material) ? child.material : [child.material];
+        const label = `${child.name} ${materials.map((m) => m?.name || '').join(' ')}`.toLowerCase();
+        if (/screen|tv|monitor|display|panel|led|batcomputer|terminal|holo|projector|ui|hud|computer|console|lcd|crt/.test(label)) {
+          return true;
+        }
+        return materials.some((material) => {
+          if (!material?.emissive) return false;
+          const emissiveSum = material.emissive.r + material.emissive.g + material.emissive.b;
+          return emissiveSum > 0.35 || (material.emissiveIntensity || 0) > 0.4;
+        });
+      }
+
+      function getScreenEmitData(mesh) {
+        mesh.updateWorldMatrix(true, false);
+        const box = new THREE.Box3().setFromObject(mesh);
+        const center = box.getCenter(new THREE.Vector3());
+        const size = box.getSize(new THREE.Vector3());
+        const dims = [size.x, size.y, size.z];
+        const minIndex = dims.indexOf(Math.min(...dims));
+        const localNormal = [
+          new THREE.Vector3(1, 0, 0),
+          new THREE.Vector3(0, 1, 0),
+          new THREE.Vector3(0, 0, 1)
+        ][minIndex];
+        const normal = localNormal.applyQuaternion(mesh.getWorldQuaternion(new THREE.Quaternion())).normalize();
+        return { center, normal, span: Math.max(size.x, size.y, size.z, 0.5) };
+      }
+
+      function setupScreenLighting(root) {
+        while (screenLights.children.length) {
+          screenLights.remove(screenLights.children[0]);
+        }
+
+        const candidates = [];
+        root.traverse((child) => {
+          if (!isScreenMesh(child)) return;
+          const materials = Array.isArray(child.material) ? child.material : [child.material];
+          const emissiveScore = materials.reduce((score, material) => {
+            if (!material?.emissive) return score;
+            return score + material.emissive.r + material.emissive.g + material.emissive.b + (material.emissiveIntensity || 0);
+          }, 0);
+          candidates.push({ mesh: child, emissiveScore });
+        });
+
+        candidates.sort((a, b) => b.emissiveScore - a.emissiveScore);
+        // Cap lights hard for performance and avoid washout
+        const selected = candidates.slice(0, Math.min(candidates.length, 6));
+
+        selected.forEach(({ mesh }) => {
+          const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          materials.forEach((material) => {
+            if (!material || !material.emissive) return;
+            // Keep original color — only lift emissive a little
+            material.emissiveIntensity = Math.min(Math.max(material.emissiveIntensity || 0.2, 0.35), 0.9);
+          });
+
+          const { center, normal, span } = getScreenEmitData(mesh);
+          const lightStrength = THREE.MathUtils.clamp(span * 4, 4, 18);
+
+          // Dim local glow only — no blasting spotlights
+          const glow = new THREE.PointLight(0x6a9ec8, lightStrength, Math.max(span * 4, 8), 2.2);
+          glow.position.copy(center).add(normal.clone().multiplyScalar(0.4));
+          screenLights.add(glow);
+        });
+
+        if (selected.length === 0) {
+          const box = new THREE.Box3().setFromObject(root);
+          const center = box.getCenter(new THREE.Vector3());
+          const fallback = new THREE.PointLight(0x6a9ec8, 10, 30, 2);
+          fallback.position.copy(center).add(new THREE.Vector3(0, 2, 0));
+          screenLights.add(fallback);
+        }
+      }
+
+      // Floor — nearly invisible in the dark
       const floorGeo = new THREE.PlaneGeometry(60, 60);
-      const floorMat = new THREE.MeshPhongMaterial({ color: 0x23272a, shininess: 12 });
+      const floorMat = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.95, metalness: 0.1 });
       const floor = new THREE.Mesh(floorGeo, floorMat);
       floor.rotation.x = -Math.PI / 2;
       floor.position.y = 0;
-      floor.receiveShadow = true;
+      floor.receiveShadow = false;
       scene.add(floor);
 
-      // Fog for Batcave mood
-      scene.fog = new THREE.Fog(0x101820, 40, 90);
+      // Soft dark fog — keep surroundings black without crushing nearby detail
+      scene.fog = new THREE.FogExp2(0x000000, 0.012);
+
+      // Simple Character (a small sphere)
+      const characterGeometry = new THREE.SphereGeometry(0.5, 32, 32);
+      const characterMaterial = new THREE.MeshStandardMaterial({ color: 0xff0000 });
+      const character = new THREE.Mesh(characterGeometry, characterMaterial);
+      character.position.set(0, 0.5, 0);
+      character.castShadow = false;
+      character.visible = false;
+      scene.add(character);
+
+      // PointerLockControls for mouse look and WASD movement
+      const controls = new PointerLockControls(camera, renderer.domElement);
+      const player = createPlayerController({
+        camera,
+        controls,
+        scene,
+        walkMeshes: [floor]
+      });
+
+      // FPS button logic
+      const fpsButton = document.getElementById('fps-button');
+      const crosshair = document.getElementById('crosshair');
+      function enterFpsMode() {
+        controls.lock();
+      }
+      if (fpsButton && crosshair) {
+        fpsButton.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          enterFpsMode();
+        });
+        controls.addEventListener('lock', () => {
+          crosshair.style.display = 'block';
+          fpsButton.style.display = 'none';
+        });
+        controls.addEventListener('unlock', () => {
+          crosshair.style.display = 'none';
+          fpsButton.style.display = 'block';
+        });
+      }
+      // Click the 3D view to re-lock if needed
+      renderer.domElement.addEventListener('click', () => {
+        if (!controls.isLocked) enterFpsMode();
+      });
+
+      let minCameraY = 0.5;
+      let maxCameraY = 40;
+
+      // Spawn lock controls
+      document.getElementById('hud-set-spawn')?.addEventListener('click', () => {
+        const spawn = saveSpawn(camera.position);
+        const feed = document.getElementById('hud-feed');
+        if (feed) {
+          const line = document.createElement('div');
+          line.className = 'hud-line';
+          line.textContent = `> Spawn locked @ ${spawn.x}, ${spawn.y}, ${spawn.z}`;
+          feed.appendChild(line);
+          while (feed.children.length > 5) feed.removeChild(feed.firstChild);
+        }
+      });
+      document.getElementById('hud-clear-spawn')?.addEventListener('click', () => {
+        clearSavedSpawn();
+        const feed = document.getElementById('hud-feed');
+        if (feed) {
+          const line = document.createElement('div');
+          line.className = 'hud-line';
+          line.textContent = '> Spawn lock cleared';
+          feed.appendChild(line);
+          while (feed.children.length > 5) feed.removeChild(feed.firstChild);
+        }
+      });
+
+      // Custom Button (a small cube)
+      const buttonGeometry = new THREE.BoxGeometry(1, 1, 1);
+      const buttonMaterial = new THREE.MeshStandardMaterial({ color: 0x00ff00 });
+      const button = new THREE.Mesh(buttonGeometry, buttonMaterial);
+      button.position.set(5, 0.5, 5);
+      button.castShadow = false;
+      button.visible = false;
+      button.name = 'customButton';
+      scene.add(button);
+
 
       // Load Batcave Model
       const loader = new GLTFLoader();
@@ -125,13 +310,60 @@
         function (gltf) {
           gltf.scene.traverse(child => {
             if (child.isMesh) {
-              child.castShadow = true;
-              child.receiveShadow = true;
+              child.castShadow = false;
+              child.receiveShadow = false;
+              child.frustumCulled = true;
+              if (child.material) {
+                const materials = Array.isArray(child.material) ? child.material : [child.material];
+                materials.forEach((material) => {
+                  if (!material) return;
+                  if (material.isMeshStandardMaterial || material.isMeshPhysicalMaterial) {
+                    material.envMapIntensity = 0.1;
+                    // Preserve original colors; only tame non-screen emissives
+                    if (material.emissive && !isScreenMesh(child)) {
+                      material.emissiveIntensity = Math.min(material.emissiveIntensity || 0, 0.08);
+                    }
+                  }
+                });
+              }
             }
           });
           gltf.scene.scale.set(1, 1, 1);
           gltf.scene.position.set(0, 0, 0);
           scene.add(gltf.scene);
+          setupScreenLighting(gltf.scene);
+          setupChairScreenOverlays(gltf.scene, scene);
+          player.setWalkMeshes(collectWalkMeshes(gltf.scene, floor));
+
+          try {
+            const box = new THREE.Box3().setFromObject(gltf.scene);
+            const center = box.getCenter(new THREE.Vector3());
+            const size = box.getSize(new THREE.Vector3());
+            const maxDim = Math.max(size.x, size.y, size.z, 1);
+            const eyeHeight = 1.7;
+            const defaultSpawn = new THREE.Vector3(
+              center.x,
+              box.min.y + eyeHeight,
+              center.z + Math.min(maxDim * 0.2, 8)
+            );
+            const viewTarget = new THREE.Vector3(center.x, box.min.y + 1.2, center.z);
+
+            const saved = loadSavedSpawn();
+            if (saved) {
+              camera.position.set(saved.x, saved.y, saved.z);
+            } else {
+              camera.position.copy(defaultSpawn);
+            }
+            camera.lookAt(viewTarget);
+
+            character.position.set(camera.position.x, camera.position.y - eyeHeight + 0.2, camera.position.z);
+            floor.position.set(center.x, box.min.y - 0.05, center.z);
+            floor.scale.set(Math.max(size.x, 40) / 60, Math.max(size.z, 40) / 60, 1);
+            minCameraY = box.min.y;
+            maxCameraY = box.max.y + 8;
+          } catch (frameError) {
+            console.error('Batcave framing error:', frameError);
+          }
           
           // Show the loading screen with buttons
           const loadingScreen = document.getElementById('loading-screen');
@@ -144,26 +376,16 @@
               if (enterButton) {
                 enterButton.style.opacity = '1';
                 enterButton.addEventListener('click', () => {
-                  loadingScreen.style.display = 'none';
-                  const homeContainer = document.getElementById('home-container');
-                  if (homeContainer) homeContainer.style.display = 'block';
-                  const navBar = document.querySelector('.nav-bar');
-                  if (navBar) navBar.style.display = 'block';
-                  const fpsButton = document.getElementById('fps-button');
-                  if (fpsButton) fpsButton.style.display = 'block';
+                  showScene('home');
+                  const hud = document.getElementById('batcave-hud');
+                  if (hud) hud.hidden = false;
                 });
               }
               
               if (catwalkButton) {
                 catwalkButton.style.opacity = '1';
                 catwalkButton.addEventListener('click', () => {
-                  loadingScreen.style.display = 'none';
-                  const catwalkContainer = document.getElementById('catwalk-container');
-                  if (catwalkContainer) catwalkContainer.style.display = 'block';
-                  const navBar = document.querySelector('.nav-bar');
-                  if (navBar) navBar.style.display = 'block';
-                  const fpsButton = document.getElementById('fps-button');
-                  if (fpsButton) fpsButton.style.display = 'block';
+                  showScene('catwalk');
                 });
               }
             }
@@ -175,7 +397,7 @@
           if (loadingProgress && loadingText) {
             const progress = (xhr.loaded / xhr.total * 100).toFixed(0);
             loadingProgress.style.width = `${progress}%`;
-            loadingText.textContent = `Loading Batcave... ${progress}%`;
+            loadingText.textContent = `Loading facility... ${progress}%`;
           }
         },
         function (error) {
@@ -184,74 +406,70 @@
         }
       );
 
-      // Simple Character (a small sphere)
-      const characterGeometry = new THREE.SphereGeometry(0.5, 32, 32);
-      const characterMaterial = new THREE.MeshStandardMaterial({ color: 0xff0000 });
-      const character = new THREE.Mesh(characterGeometry, characterMaterial);
-      character.position.set(0, 0.5, 0);
-      character.castShadow = true;
-      scene.add(character);
+      // HUD live updates
+      const hudClock = document.getElementById('hud-clock');
+      const hudFeed = document.getElementById('hud-feed');
+      const hudPower = document.getElementById('hud-power');
+      const hudPosX = document.getElementById('hud-pos-x');
+      const hudPosY = document.getElementById('hud-pos-y');
+      const hudPosZ = document.getElementById('hud-pos-z');
+      const hudGround = document.getElementById('hud-ground');
+      const hudMode = document.getElementById('hud-mode');
+      const hudLight = document.getElementById('hud-light');
+      const feedMessages = [
+        '> Perimeter sensors: clear',
+        '> Vehicle bay: standby',
+        '> Network uplink: stable',
+        '> Thermal scan: nominal',
+        '> Suit systems: ready',
+        '> Threat analysis: idle',
+        '> Power grid: balanced'
+      ];
+      let feedIndex = 0;
+      let lastHudTick = 0;
 
-      // PointerLockControls for mouse look and WASD movement
-      const controls = new PointerLockControls(character, renderer.domElement);
-      scene.add(controls.getObject());
-
-      // FPS button logic
-      const fpsButton = document.getElementById('fps-button');
-      const crosshair = document.getElementById('crosshair');
-      if (fpsButton && crosshair) {
-        fpsButton.addEventListener('click', () => controls.lock());
-        controls.addEventListener('lock', () => {
-          crosshair.style.display = 'block';
-          fpsButton.style.display = 'none';
-        });
-        controls.addEventListener('unlock', () => {
-          crosshair.style.display = 'none';
-          fpsButton.style.display = 'block';
-        });
+      function updateHud(now, moveState) {
+        if (!hudClock) return;
+        const d = new Date();
+        hudClock.textContent = d.toLocaleTimeString('en-GB', { hour12: false });
+        if (hudPower) {
+          const pulse = 94 + Math.round((Math.sin(now * 0.001) + 1) * 2);
+          hudPower.textContent = pulse + '%';
+        }
+        if (hudPosX && hudPosY && hudPosZ) {
+          hudPosX.textContent = camera.position.x.toFixed(2);
+          hudPosY.textContent = camera.position.y.toFixed(2);
+          hudPosZ.textContent = camera.position.z.toFixed(2);
+        }
+        if (hudGround && moveState) {
+          hudGround.textContent = moveState.onGround ? 'CONTACT' : 'AIR';
+          hudGround.classList.toggle('online', !!moveState.onGround);
+        }
+        if (hudMode && moveState) {
+          hudMode.textContent = moveState.flying ? 'FLY' : 'WALK';
+          hudMode.classList.toggle('online', !!moveState.flying);
+        }
+        if (hudLight && moveState) {
+          hudLight.textContent = moveState.flashlight ? 'ON' : 'OFF';
+          hudLight.classList.toggle('online', !!moveState.flashlight);
+        }
+        if (hudFeed && now - lastHudTick > 3200) {
+          lastHudTick = now;
+          const line = document.createElement('div');
+          line.className = 'hud-line';
+          line.textContent = feedMessages[feedIndex % feedMessages.length];
+          feedIndex += 1;
+          hudFeed.appendChild(line);
+          while (hudFeed.children.length > 5) hudFeed.removeChild(hudFeed.firstChild);
+        }
       }
 
-      // Movement variables
-      const moveSpeed = 0.1;
-      const keys = { w: false, a: false, s: false, d: false };
-      window.addEventListener('keydown', e => {
-        if (e.key.toLowerCase() in keys) keys[e.key.toLowerCase()] = true;
-      });
-      window.addEventListener('keyup', e => {
-        if (e.key.toLowerCase() in keys) keys[e.key.toLowerCase()] = false;
-      });
-
-      // Custom Button (a small cube)
-      const buttonGeometry = new THREE.BoxGeometry(1, 1, 1);
-      const buttonMaterial = new THREE.MeshStandardMaterial({ color: 0x00ff00 });
-      const button = new THREE.Mesh(buttonGeometry, buttonMaterial);
-      button.position.set(5, 0.5, 5);
-      button.castShadow = true;
-      button.name = 'customButton';
-      scene.add(button);
-
-      // Raycaster for button interaction
-      const raycaster = new THREE.Raycaster();
-      const mouse = new THREE.Vector2();
-      renderer.domElement.addEventListener('click', event => {
-        mouse.x = (event.clientX / renderer.domElement.clientWidth) * 2 - 1;
-        mouse.y = -(event.clientY / renderer.domElement.clientHeight) * 2 + 1;
-        raycaster.setFromCamera(mouse, camera);
-        const intersects = raycaster.intersectObject(button);
-        if (intersects.length > 0) {
-          alert('Custom button clicked!');
-        }
-      });
-
       // Animate
-      function animate() {
+      function animate(now = performance.now()) {
         requestAnimationFrame(animate);
-        if (controls.isLocked) {
-          if (keys.w) controls.moveForward(moveSpeed);
-          if (keys.s) controls.moveForward(-moveSpeed);
-          if (keys.a) controls.moveRight(-moveSpeed);
-          if (keys.d) controls.moveRight(moveSpeed);
-        }
+        const moveState = player.update(now);
+        camera.position.y = THREE.MathUtils.clamp(camera.position.y, minCameraY, maxCameraY);
+        updateHud(now, moveState);
         renderer.render(scene, camera);
       }
       animate();
@@ -274,7 +492,7 @@
           errorDiv.style.left = '50%';
           errorDiv.style.transform = 'translateX(-50%)';
           errorDiv.style.background = 'rgba(30,0,0,0.95)';
-          errorDiv.style.color = '#ff3333';
+          errorDiv.style.color = '#8ec8ef';
           errorDiv.style.fontSize = '18px';
           errorDiv.style.padding = '16px 32px';
           errorDiv.style.borderRadius = '8px';
@@ -285,13 +503,13 @@
         errorDiv.innerHTML = `<b>${title}</b><br>${message}`;
         setTimeout(() => errorDiv.remove(), 8000);
       }
-    });
-  </script>
-  <script src="js/garageNav.js"></script>
-  <script>
-    document.getElementById('batcaveHomeBtn').onclick = function() {
-      window.location.href = 'index.html';
-    };
+    }
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', startBatcave);
+    } else {
+      startBatcave();
+    }
   </script>
 </body>
 </html> 

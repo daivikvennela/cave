@@ -26,7 +26,8 @@ export default class CatwalkScene {
         try {
             // Scene setup
             this.scene = new THREE.Scene();
-            this.scene.fog = new THREE.FogExp2(0x000000, 0.02);
+            this.scene.background = new THREE.Color(0x050810);
+            this.scene.fog = new THREE.FogExp2(0x050810, 0.006);
             this.camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
             this.renderer = new THREE.WebGLRenderer({ antialias: true });
             this.renderer.setSize(window.innerWidth, window.innerHeight);
@@ -36,16 +37,17 @@ export default class CatwalkScene {
 
             // Player setup (invisible Object3D)
             this.player = new THREE.Object3D();
-            this.player.position.set(0, 0, 1); // Start at beginning of catwalk
+            this.player.position.set(0, 0.25, 2); // Stand on top of the catwalk
+            this.player.rotation.y = Math.PI; // Face down the catwalk (+Z)
             this.scene.add(this.player);
 
             // Camera setup (first-person, slightly above ground)
-            this.camera.position.set(0, 2.2, 0); // Eye height
+            this.camera.position.set(0, 1.8, 0); // Eye height
+            this.camera.rotation.x = -0.08;
             this.player.add(this.camera);
 
             // PointerLockControls for 360° mouse look
             this.controls = new PointerLockControls(this.camera, this.renderer.domElement);
-            this.scene.add(this.controls.getObject());
 
             // FPS button and crosshair logic
             const crosshair = document.getElementById('crosshair');
@@ -65,14 +67,35 @@ export default class CatwalkScene {
             // Catwalk platform
             const catwalkGeometry = new THREE.BoxGeometry(this.catwalkWidth, 0.5, this.catwalkLength);
             const catwalkMaterial = new THREE.MeshStandardMaterial({ 
-                color: 0x888888,
-                metalness: 0.8,
-                roughness: 0.2
+                color: 0x667788,
+                metalness: 0.85,
+                roughness: 0.25,
+                emissive: 0x112233,
+                emissiveIntensity: 0.15
             });
             this.catwalk = new THREE.Mesh(catwalkGeometry, catwalkMaterial);
             this.catwalk.receiveShadow = true;
+            this.catwalk.castShadow = true;
             this.catwalk.position.set(0, 0, this.catwalkLength/2);
             this.scene.add(this.catwalk);
+
+            // Walkway surface strip for clearer path
+            const walkwayGeometry = new THREE.BoxGeometry(this.catwalkWidth * 0.7, 0.06, this.catwalkLength * 0.95);
+            const walkwayMaterial = new THREE.MeshStandardMaterial({
+                color: 0xbdd4ee,
+                metalness: 0.75,
+                roughness: 0.2,
+                emissive: 0x4488cc,
+                emissiveIntensity: 0.55
+            });
+            const walkway = new THREE.Mesh(walkwayGeometry, walkwayMaterial);
+            walkway.position.set(0, 0.28, this.catwalkLength / 2);
+            walkway.receiveShadow = true;
+            this.scene.add(walkway);
+
+            // Support columns and railings
+            this.addWalkwayColumns();
+            this.addWalkwayRailings();
 
             // Add cave environment (large inverted sphere)
             const caveRadius = 60;
@@ -88,10 +111,10 @@ export default class CatwalkScene {
             this.scene.add(caveMesh);
 
             // Lighting
-            const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+            const ambientLight = new THREE.AmbientLight(0x8899aa, 0.85);
             this.scene.add(ambientLight);
-            const mainLight = new THREE.DirectionalLight(0x0066ff, 0.5);
-            mainLight.position.set(5, 10, 5);
+            const mainLight = new THREE.DirectionalLight(0x88bbff, 1.1);
+            mainLight.position.set(0, 20, 10);
             mainLight.castShadow = true;
             mainLight.shadow.mapSize.width = 2048;
             mainLight.shadow.mapSize.height = 2048;
@@ -129,6 +152,13 @@ export default class CatwalkScene {
 
             // Add TV screen wall
             this.addTVScreenWall();
+
+            // Lights along the walkway
+            for (let z = 4; z < this.catwalkLength; z += 8) {
+                const pathLight = new THREE.PointLight(0x66aaff, 1.2, 18);
+                pathLight.position.set(0, 4, z);
+                this.scene.add(pathLight);
+            }
 
             // Add side platforms
             this.addSidePlatforms();
@@ -206,7 +236,6 @@ export default class CatwalkScene {
         this.spotlight.position.x = this.player.position.x;
         this.spotlight.position.z = this.player.position.z + 5;
         this.spotlightTarget.position.copy(this.player.position);
-        this.controls.getObject().position.copy(this.player.position);
 
         // Update arrow animations
         this.arrows.forEach(arrow => {
@@ -231,8 +260,8 @@ export default class CatwalkScene {
             this.bats.forEach((bat, i) => {
                 const v = bat.velocity;
                 // Smoothly change direction using sine/cosine (pseudo-noise)
-                v.angle += (Math.sin(time + i) * 0.03 + Math.cos(time * 0.7 + i * 1.3) * 0.02) * delta * 2.2;
-                const speed = v.speed * 1.45;
+                v.angle += (Math.sin(time + i) * 0.04 + Math.cos(time * 0.7 + i * 1.3) * 0.03) * delta * 3.2;
+                const speed = v.speed * 2.4;
                 // Move forward in the current direction
                 bat.model.position.x += Math.cos(v.angle) * speed * delta;
                 bat.model.position.z += Math.sin(v.angle) * speed * delta;
@@ -309,25 +338,25 @@ export default class CatwalkScene {
             }
             // Animate blue door
             if (this.doorState.blue === 'opening') {
-                this.blueDoor.position.x = THREE.MathUtils.lerp(this.blueDoor.position.x, -doorWidth/2 - gap/2 - 2.2, 0.08);
-                if (Math.abs(this.blueDoor.position.x - (-doorWidth/2 - gap/2 - 2.2)) < 0.05) {
+                this.blueDoor.position.x = THREE.MathUtils.lerp(this.blueDoor.position.x, -this.doorWidth/2 - this.doorGap/2 - 2.2, 0.08);
+                if (Math.abs(this.blueDoor.position.x - (-this.doorWidth/2 - this.doorGap/2 - 2.2)) < 0.05) {
                     this.doorState.blue = 'open';
                 }
             } else if (this.doorState.blue === 'closing') {
-                this.blueDoor.position.x = THREE.MathUtils.lerp(this.blueDoor.position.x, -doorWidth/2 - gap/2, 0.08);
-                if (Math.abs(this.blueDoor.position.x - (-doorWidth/2 - gap/2)) < 0.05) {
+                this.blueDoor.position.x = THREE.MathUtils.lerp(this.blueDoor.position.x, -this.doorWidth/2 - this.doorGap/2, 0.08);
+                if (Math.abs(this.blueDoor.position.x - (-this.doorWidth/2 - this.doorGap/2)) < 0.05) {
                     this.doorState.blue = 'closed';
                 }
             }
             // Animate red door
             if (this.doorState.red === 'opening') {
-                this.redDoor.position.x = THREE.MathUtils.lerp(this.redDoor.position.x, doorWidth/2 + gap/2 + 2.2, 0.08);
-                if (Math.abs(this.redDoor.position.x - (doorWidth/2 + gap/2 + 2.2)) < 0.05) {
+                this.redDoor.position.x = THREE.MathUtils.lerp(this.redDoor.position.x, this.doorWidth/2 + this.doorGap/2 + 2.2, 0.08);
+                if (Math.abs(this.redDoor.position.x - (this.doorWidth/2 + this.doorGap/2 + 2.2)) < 0.05) {
                     this.doorState.red = 'open';
                 }
             } else if (this.doorState.red === 'closing') {
-                this.redDoor.position.x = THREE.MathUtils.lerp(this.redDoor.position.x, doorWidth/2 + gap/2, 0.08);
-                if (Math.abs(this.redDoor.position.x - (doorWidth/2 + gap/2)) < 0.05) {
+                this.redDoor.position.x = THREE.MathUtils.lerp(this.redDoor.position.x, this.doorWidth/2 + this.doorGap/2, 0.08);
+                if (Math.abs(this.redDoor.position.x - (this.doorWidth/2 + this.doorGap/2)) < 0.05) {
                     this.doorState.red = 'closed';
                 }
             }
@@ -336,29 +365,34 @@ export default class CatwalkScene {
 
     updateLidPositions() {
         const playerPos = this.player.position;
-        const proximityThreshold = 5; // Distance at which lids start to move
-        const maxProximity = 2; // Distance at which lids are fully open
+        const proximityThreshold = 10; // Horizontal range to detect nearby containers
+        const maxProximity = 4; // Distance at which lids are fully open
 
         this.platformLids.forEach((lidObj, index) => {
             const tube = this.platformTubes[index];
-            const distance = playerPos.distanceTo(tube.position);
-            
-            // Calculate target Y position based on proximity
+            const dx = playerPos.x - tube.position.x;
+            const dz = playerPos.z - tube.position.z;
+            const horizontalDistance = Math.sqrt(dx * dx + dz * dz);
+
             let targetY = lidObj.baseY;
-            if (distance < proximityThreshold) {
+            if (horizontalDistance < proximityThreshold) {
                 const openAmount = THREE.MathUtils.clamp(
-                    (proximityThreshold - distance) / (proximityThreshold - maxProximity),
+                    (proximityThreshold - horizontalDistance) / (proximityThreshold - maxProximity),
                     0,
                     1
                 );
                 targetY = THREE.MathUtils.lerp(lidObj.baseY, lidObj.maxY, openAmount);
+
+                // Brighten lid when opening
+                lidObj.lid.material.emissiveIntensity = THREE.MathUtils.lerp(1.5, 3, openAmount);
+            } else {
+                lidObj.lid.material.emissiveIntensity = 2;
             }
 
-            // Smoothly move lid to target position
             lidObj.lid.position.y = THREE.MathUtils.lerp(
                 lidObj.lid.position.y,
                 targetY,
-                0.1 // Adjust this value to change lid movement speed
+                0.2
             );
         });
     }
@@ -389,6 +423,8 @@ export default class CatwalkScene {
         const doorWidth = 3.2, doorHeight = 7, doorDepth = 0.25;
         const gap = 0.2;
         const z = this.catwalkLength + 6;
+        this.doorWidth = doorWidth;
+        this.doorGap = gap;
         // Blue Door (left)
         const blueMat = new THREE.MeshPhysicalMaterial({
             color: 0x111a2a,
@@ -470,6 +506,82 @@ export default class CatwalkScene {
         this.blueDoor = blueDoor;
         this.redDoor = redDoor;
         this.doorState = { blue: 'closed', red: 'closed' };
+    }
+
+    addWalkwayColumns() {
+        const columnMaterial = new THREE.MeshStandardMaterial({
+            color: 0x557799,
+            metalness: 0.85,
+            roughness: 0.25,
+            emissive: 0x2266aa,
+            emissiveIntensity: 0.65
+        });
+        const columnRadius = 0.35;
+        const columnHeight = 8;
+        const columnSpacing = 5;
+        const columnOffsetX = this.catwalkWidth / 2 + 0.8;
+        const columnCount = Math.floor(this.catwalkLength / columnSpacing);
+
+        for (let i = 0; i <= columnCount; i++) {
+            const z = i * columnSpacing + 1;
+            [-columnOffsetX, columnOffsetX].forEach((x) => {
+                const column = new THREE.Mesh(
+                    new THREE.CylinderGeometry(columnRadius, columnRadius * 1.15, columnHeight, 16),
+                    columnMaterial
+                );
+                column.position.set(x, -columnHeight / 2 + 0.25, z);
+                column.castShadow = true;
+                column.receiveShadow = true;
+                this.scene.add(column);
+
+                const cap = new THREE.Mesh(
+                    new THREE.CylinderGeometry(columnRadius * 1.3, columnRadius * 1.3, 0.2, 16),
+                    new THREE.MeshStandardMaterial({
+                        color: 0x33aaff,
+                        emissive: 0x33aaff,
+                        emissiveIntensity: 0.8,
+                        metalness: 0.8,
+                        roughness: 0.2
+                    })
+                );
+                cap.position.set(x, 0.35, z);
+                this.scene.add(cap);
+            });
+        }
+    }
+
+    addWalkwayRailings() {
+        const railMaterial = new THREE.MeshStandardMaterial({
+            color: 0x445566,
+            metalness: 0.85,
+            roughness: 0.25,
+            emissive: 0x224466,
+            emissiveIntensity: 0.15
+        });
+        const railHeight = 1.1;
+        const railOffsetX = this.catwalkWidth / 2 - 0.15;
+
+        [-railOffsetX, railOffsetX].forEach((x) => {
+            const postSpacing = 4;
+            const postCount = Math.floor(this.catwalkLength / postSpacing);
+            for (let i = 0; i <= postCount; i++) {
+                const z = i * postSpacing + 1;
+                const post = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.08, 0.08, railHeight, 8),
+                    railMaterial
+                );
+                post.position.set(x, 0.25 + railHeight / 2, z);
+                post.castShadow = true;
+                this.scene.add(post);
+            }
+
+            const rail = new THREE.Mesh(
+                new THREE.BoxGeometry(0.08, 0.08, this.catwalkLength * 0.95),
+                railMaterial
+            );
+            rail.position.set(x, 0.25 + railHeight, this.catwalkLength / 2);
+            this.scene.add(rail);
+        });
     }
 
     addSidePlatforms() {
@@ -697,12 +809,12 @@ export default class CatwalkScene {
 
         // Create lines on both sides
         const leftLine = new THREE.Mesh(lineGeometry, lineMaterial);
-        leftLine.position.set(-this.catwalkWidth/2 - 0.1, 0.1, -this.catwalkLength/2);
+        leftLine.position.set(-this.catwalkWidth/2 - 0.1, 0.3, this.catwalkLength/2);
         this.scene.add(leftLine);
         this.sideLines.push(leftLine);
 
         const rightLine = new THREE.Mesh(lineGeometry, lineMaterial);
-        rightLine.position.set(this.catwalkWidth/2 + 0.1, 0.1, -this.catwalkLength/2);
+        rightLine.position.set(this.catwalkWidth/2 + 0.1, 0.3, this.catwalkLength/2);
         this.scene.add(rightLine);
         this.sideLines.push(rightLine);
     }
@@ -805,7 +917,7 @@ export default class CatwalkScene {
 
     async addBats() {
         console.log('Creating custom 3D bats...');
-        const batCount = 18;
+        const batCount = 32;
         const batPositions = [];
         const batVelocities = [];
         this.bats = [];
@@ -818,11 +930,11 @@ export default class CatwalkScene {
             batPositions.push(new THREE.Vector3(x, y, z));
             batVelocities.push({
                 angle: Math.random() * Math.PI * 2,
-                speed: Math.random() * 3.5 + 3.5, // EVEN FASTER
+                speed: Math.random() * 5 + 7,
                 verticalPhase: Math.random() * Math.PI * 2,
-                verticalAmp: Math.random() * 0.7 + 0.5,
+                verticalAmp: Math.random() * 0.9 + 0.6,
                 wingAngle: Math.random() * Math.PI * 2,
-                wingSpeed: Math.random() * 0.2 + 0.1,
+                wingSpeed: Math.random() * 0.35 + 0.2,
                 scale: Math.random() * 0.5 + 0.7,
                 targetY: y + (Math.random() - 0.5) * 5
             });
