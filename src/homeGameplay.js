@@ -161,7 +161,7 @@ export function setupChairScreenOverlays(root, scene) {
 
   const screens = [];
   root.traverse((child) => {
-    if (!child.isMesh) return;
+    if (!child.isMesh || child.name === 'Object_473') return;
     const label = meshLabel(child);
     const box = new THREE.Box3().setFromObject(child);
     const size = box.getSize(new THREE.Vector3());
@@ -244,6 +244,1011 @@ export function setupChairScreenOverlays(root, scene) {
   });
 
   return overlays;
+}
+
+let screenFontReady = null;
+
+const SCREEN_FONT = 'Orbitron, sans-serif';
+
+function ensureScreenFont() {
+  if (!screenFontReady) {
+    const font = new FontFace('Orbitron', 'url(/src/fonts/Orbitron-Variable.ttf)', { weight: '400 900' });
+    screenFontReady = font.load().then((loaded) => {
+      document.fonts.add(loaded);
+    }).catch(() => {});
+  }
+  return screenFontReady;
+}
+
+const SCREEN_PAGES = {
+  home: {
+    header: 'HOME',
+    items: [
+      { id: 'experience', label: 'EXPERIENCE' },
+      { id: 'projects', label: 'PROJECTS' }
+    ]
+  },
+  experience: {
+    header: 'EXPERIENCE',
+    items: [{ id: 'home', label: 'HOME' }]
+  },
+  projects: {
+    header: 'PROJECTS',
+    items: [{ id: 'home', label: 'HOME' }]
+  }
+};
+
+function canvasRegion(canvas, x, y, width, height) {
+  return {
+    u0: (x - width / 2) / canvas.width,
+    u1: (x + width / 2) / canvas.width,
+    v0: 1 - (y + height / 2) / canvas.height,
+    v1: 1 - (y - height / 2) / canvas.height
+  };
+}
+
+function drawNeonLabel(ctx, text, x, y, size, visibleCount = text.length) {
+  ctx.font = `600 ${size}px ${SCREEN_FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const fullWidth = ctx.measureText(text).width;
+  const shown = text.slice(0, Math.max(0, visibleCount));
+  ctx.shadowColor = '#3db7ff';
+  ctx.shadowBlur = 18;
+  ctx.fillStyle = '#7ad4ff';
+  if (shown) {
+    const shownWidth = ctx.measureText(shown).width;
+    ctx.fillText(shown, x - fullWidth / 2 + shownWidth / 2, y);
+  }
+  ctx.shadowBlur = 0;
+
+  return { width: Math.max(fullWidth, size * 2), height: size * 1.35 };
+}
+
+function drawHomeLogoButton(ctx, x, y, size) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size / 120, size / 120);
+  ctx.strokeStyle = '#7ad4ff';
+  ctx.fillStyle = '#7ad4ff';
+  ctx.shadowColor = '#3db7ff';
+  ctx.shadowBlur = 14;
+  ctx.lineWidth = 1.7;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  ctx.beginPath();
+  ctx.arc(0, 0, 56, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, 0, 50.5, 0, Math.PI * 2);
+  ctx.stroke();
+
+  const vine = (sx, sy) => {
+    ctx.save();
+    ctx.scale(sx, sy);
+    ctx.beginPath();
+    ctx.moveTo(0, -18);
+    ctx.bezierCurveTo(10, -28, 24, -26, 28, -14);
+    ctx.bezierCurveTo(32, -4, 22, 2, 16, -4);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(18, -8);
+    ctx.bezierCurveTo(30, -10, 40, -2, 36, 10);
+    ctx.bezierCurveTo(32, 20, 20, 22, 16, 12);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(8, 6);
+    ctx.bezierCurveTo(18, 16, 16, 30, 4, 34);
+    ctx.bezierCurveTo(-4, 36, -8, 26, -2, 20);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(26, 16);
+    ctx.bezierCurveTo(38, 18, 42, 30, 32, 38);
+    ctx.bezierCurveTo(24, 44, 14, 38, 18, 30);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(34, -18);
+    ctx.bezierCurveTo(42, -22, 46, -14, 40, -8);
+    ctx.bezierCurveTo(36, -4, 30, -8, 32, -14);
+    ctx.stroke();
+    ctx.restore();
+  };
+  vine(1, 1);
+  vine(-1, 1);
+  vine(1, -1);
+  vine(-1, -1);
+
+  // Central bud, stem, and side leaves
+  ctx.beginPath();
+  ctx.moveTo(0, -24);
+  ctx.bezierCurveTo(7, -20, 8, -12, 0, -8);
+  ctx.bezierCurveTo(-8, -12, -7, -20, 0, -24);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(0, -8);
+  ctx.lineTo(0, 14);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.bezierCurveTo(12, -6, 18, 4, 10, 12);
+  ctx.moveTo(0, 0);
+  ctx.bezierCurveTo(-12, -6, -18, 4, -10, 12);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-10, -30);
+  ctx.quadraticCurveTo(0, -40, 10, -30);
+  ctx.quadraticCurveTo(0, -34, -10, -30);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-9, 28);
+  ctx.quadraticCurveTo(0, 40, 9, 28);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(0, 32);
+  ctx.lineTo(0, 44);
+  ctx.stroke();
+
+  ctx.restore();
+  return { width: size * 1.08, height: size * 1.08 };
+}
+
+function fitNeonLabel(ctx, text, x, y, size, maxWidth) {
+  let fitted = size;
+  ctx.font = `600 ${fitted}px ${SCREEN_FONT}`;
+  while (fitted > 16 && ctx.measureText(text).width > maxWidth) {
+    fitted -= 2;
+    ctx.font = `600 ${fitted}px ${SCREEN_FONT}`;
+  }
+  return drawNeonLabel(ctx, text, x, y, fitted);
+}
+
+function createSidePanelTexture(aspect = 1, entries = []) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = Math.max(512, Math.round(1024 / Math.max(aspect, 0.4)));
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const logoSize = Math.round(canvas.height * 0.18);
+  const buttonX = canvas.width / 2;
+  const buttonY = canvas.height * 0.16;
+  const buttonBox = drawHomeLogoButton(ctx, buttonX, buttonY, logoSize);
+
+  const startY = 0.4;
+  const step = entries.length > 2 ? 0.18 : 0.24;
+  entries.forEach((entry, index) => {
+    const y = canvas.height * (startY + index * step);
+    fitNeonLabel(ctx, entry.title, canvas.width / 2, y, Math.round(canvas.height * 0.085), canvas.width * 0.86);
+    ctx.font = `500 ${Math.round(canvas.height * 0.042)}px ${SCREEN_FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#8ec8ef';
+    ctx.shadowColor = '#3db7ff';
+    ctx.shadowBlur = 10;
+    ctx.fillText(entry.detail, canvas.width / 2, y + canvas.height * 0.07);
+    ctx.shadowBlur = 0;
+  });
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return {
+    texture,
+    regions: [{
+      id: 'home',
+      ...canvasRegion(canvas, buttonX, buttonY, buttonBox.width, buttonBox.height)
+    }]
+  };
+}
+
+function createExperiencePanelTexture(aspect = 1) {
+  return createSidePanelTexture(aspect, [
+    { title: 'CLOUDFLARE', detail: 'Placeholder role' },
+    { title: 'LINEA ENERGY', detail: 'Placeholder role' }
+  ]);
+}
+
+function createProjectsPanelTexture(aspect = 1) {
+  return createSidePanelTexture(aspect, [
+    { title: 'GALAXY DUST MAPPING', detail: 'Sample project' },
+    { title: 'COT AGENTS DASHBOARD', detail: 'Sample project' },
+    { title: 'OPENCV MODEL FOR LIVE NBA FEEDS', detail: 'Sample project' }
+  ]);
+}
+
+function createCouchScreenTexture(aspect = 1024 / 524, page = 'home', withText = false, typed = null) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1024;
+  canvas.height = Math.max(256, Math.round(1024 / Math.max(aspect, 0.4)));
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const regions = [];
+  if (withText) {
+    const content = SCREEN_PAGES[page] || SCREEN_PAGES.home;
+    const itemSize = Math.round(canvas.height * 0.121);
+    if (page === 'home') {
+      const logoSize = Math.round(canvas.height * 0.18);
+      const logoY = canvas.height * 0.32;
+      const box = drawHomeLogoButton(ctx, canvas.width / 2, logoY, logoSize);
+      regions.push({ id: 'home', ...canvasRegion(canvas, canvas.width / 2, logoY, box.width, box.height) });
+    } else {
+      const logoSize = Math.round(canvas.height * 0.18);
+      const logoY = canvas.height * 0.22;
+      const box = drawHomeLogoButton(ctx, canvas.width / 2, logoY, logoSize);
+      regions.push({ id: 'home', ...canvasRegion(canvas, canvas.width / 2, logoY, box.width, box.height) });
+    }
+    content.items.forEach((item, index) => {
+      const y = canvas.height * (page === 'home' ? (0.56 + index * 0.2) : (0.5 + index * 0.2));
+      if (item.id === 'home') {
+        return;
+      }
+      const visible = typed && page === 'home' ? (typed[item.id] ?? item.label.length) : item.label.length;
+      const box = drawNeonLabel(ctx, item.label, canvas.width / 2, y, itemSize, visible);
+      regions.push({ id: item.id, ...canvasRegion(canvas, canvas.width / 2, y, box.width, box.height) });
+    });
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return { texture, regions };
+}
+
+let homeTypewriter = null;
+
+function findHomeScreen(scene) {
+  let found = null;
+  scene.traverse((object) => {
+    if (object.isMesh && object.name === 'couchCenterScreen') found = object;
+  });
+  return found;
+}
+
+function paintHomeTypewriter(plane, typed) {
+  const { texture, regions } = createCouchScreenTexture(plane.userData.aspect, 'home', true, typed);
+  plane.material.map?.dispose();
+  plane.material.map = texture;
+  plane.material.needsUpdate = true;
+  plane.userData.menuRegions = regions;
+  plane.userData.page = 'home';
+}
+
+export function startHomeTypewriter(scene) {
+  const plane = findHomeScreen(scene);
+  if (!plane) return;
+  homeTypewriter = {
+    plane,
+    start: performance.now(),
+    lastKey: ''
+  };
+  paintHomeTypewriter(plane, { experience: 0, projects: 0 });
+}
+
+export function updateHomeTypewriter(now = performance.now()) {
+  if (!homeTypewriter?.plane) return;
+  const elapsed = (now - homeTypewriter.start) / 1000;
+  const experience = Math.min(10, Math.floor(Math.min(elapsed, 1) * 10));
+  const projects = elapsed < 1 ? 0 : Math.min(8, Math.floor(Math.min(elapsed - 1, 1) * 8));
+  const key = `${experience}:${projects}`;
+  if (key !== homeTypewriter.lastKey) {
+    homeTypewriter.lastKey = key;
+    paintHomeTypewriter(homeTypewriter.plane, { experience, projects });
+  }
+  if (elapsed >= 2) homeTypewriter = null;
+}
+
+function measureFaceRegion(mesh, predicate) {
+  mesh.updateWorldMatrix(true, false);
+  const geometry = mesh.geometry;
+  const position = geometry.attributes.position;
+  const normalAttr = geometry.attributes.normal;
+  const index = geometry.index;
+  if (!position || !normalAttr) return null;
+
+  const a = new THREE.Vector3();
+  const b = new THREE.Vector3();
+  const c = new THREE.Vector3();
+  const n = new THREE.Vector3();
+  const points = [];
+  const normalSum = new THREE.Vector3();
+  const triCount = index ? index.count / 3 : position.count / 3;
+
+  for (let t = 0; t < triCount; t += 1) {
+    const i0 = index ? index.getX(t * 3) : t * 3;
+    const i1 = index ? index.getX(t * 3 + 1) : t * 3 + 1;
+    const i2 = index ? index.getX(t * 3 + 2) : t * 3 + 2;
+    a.fromBufferAttribute(position, i0).applyMatrix4(mesh.matrixWorld);
+    b.fromBufferAttribute(position, i1).applyMatrix4(mesh.matrixWorld);
+    c.fromBufferAttribute(position, i2).applyMatrix4(mesh.matrixWorld);
+    n.fromBufferAttribute(normalAttr, i0).transformDirection(mesh.matrixWorld).normalize();
+    const centroid = new THREE.Vector3(
+      (a.x + b.x + c.x) / 3,
+      (a.y + b.y + c.y) / 3,
+      (a.z + b.z + c.z) / 3
+    );
+    if (!predicate(n, centroid, a, b, c)) continue;
+    points.push(a.clone(), b.clone(), c.clone());
+    normalSum.add(n);
+  }
+
+  if (!points.length) return null;
+
+  const normal = normalSum.normalize();
+  const room = new THREE.Vector3(0, -0.35, 0.45);
+  const centroid = new THREE.Vector3();
+  points.forEach((point) => centroid.add(point));
+  centroid.multiplyScalar(1 / points.length);
+  if (normal.dot(room.clone().sub(centroid)) < 0) normal.negate();
+
+  const upHint = Math.abs(normal.y) < 0.95 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+  const right = new THREE.Vector3().crossVectors(upHint, normal).normalize();
+  const up = new THREE.Vector3().crossVectors(normal, right).normalize();
+
+  let minU = Infinity;
+  let maxU = -Infinity;
+  let minV = Infinity;
+  let maxV = -Infinity;
+  points.forEach((point) => {
+    const delta = point.clone().sub(centroid);
+    const u = delta.dot(right);
+    const v = delta.dot(up);
+    minU = Math.min(minU, u);
+    maxU = Math.max(maxU, u);
+    minV = Math.min(minV, v);
+    maxV = Math.max(maxV, v);
+  });
+
+  const width = maxU - minU;
+  const height = maxV - minV;
+  if (width < 0.06 || height < 0.04) return null;
+
+  const center = centroid
+    .clone()
+    .addScaledVector(right, (minU + maxU) / 2)
+    .addScaledVector(up, (minV + maxV) / 2);
+
+  // Sit the overlay on the front of the measured face so uneven console screens stay covered
+  let maxN = -Infinity;
+  points.forEach((point) => {
+    maxN = Math.max(maxN, point.dot(normal));
+  });
+  center.addScaledVector(normal, maxN - center.dot(normal));
+
+  return { center, width, height, normal, right, up };
+}
+
+function measureDisplayFaces(mesh) {
+  mesh.updateWorldMatrix(true, false);
+  const geometry = mesh.geometry;
+  const position = geometry.attributes.position;
+  const normalAttr = geometry.attributes.normal;
+  const index = geometry.index;
+  const a = new THREE.Vector3();
+  const b = new THREE.Vector3();
+  const c = new THREE.Vector3();
+  const n = new THREE.Vector3();
+  const buckets = new Map();
+  const triCount = index ? index.count / 3 : position.count / 3;
+
+  for (let t = 0; t < triCount; t += 1) {
+    const i0 = index ? index.getX(t * 3) : t * 3;
+    const i1 = index ? index.getX(t * 3 + 1) : t * 3 + 1;
+    const i2 = index ? index.getX(t * 3 + 2) : t * 3 + 2;
+    a.fromBufferAttribute(position, i0).applyMatrix4(mesh.matrixWorld);
+    b.fromBufferAttribute(position, i1).applyMatrix4(mesh.matrixWorld);
+    c.fromBufferAttribute(position, i2).applyMatrix4(mesh.matrixWorld);
+    n.fromBufferAttribute(normalAttr, i0).transformDirection(mesh.matrixWorld);
+
+    const ax = Math.abs(n.x);
+    const ay = Math.abs(n.y);
+    const az = Math.abs(n.z);
+    if (Math.max(ax, ay, az) < 0.92 || ay > 0.75) continue;
+
+    let axis = 'x';
+    let sign = Math.sign(n.x) || 1;
+    let coord = a.x;
+    if (az >= ax && az >= ay) {
+      axis = 'z';
+      sign = Math.sign(n.z) || 1;
+      coord = a.z;
+    }
+    if (axis === 'x' && (Math.abs(a.x - b.x) > 0.03 || Math.abs(a.x - c.x) > 0.03)) continue;
+    if (axis === 'z' && (Math.abs(a.z - b.z) > 0.03 || Math.abs(a.z - c.z) > 0.03)) continue;
+
+    const key = `${axis}${sign}:${coord.toFixed(3)}`;
+    if (!buckets.has(key)) buckets.set(key, { axis, sign, coord, box: new THREE.Box3() });
+    const bucket = buckets.get(key);
+    bucket.box.expandByPoint(a);
+    bucket.box.expandByPoint(b);
+    bucket.box.expandByPoint(c);
+  }
+
+  const faces = [];
+  for (const bucket of buckets.values()) {
+    const size = bucket.box.getSize(new THREE.Vector3());
+    const width = bucket.axis === 'x' ? size.z : size.x;
+    const height = size.y;
+    const area = width * height;
+    if (height < 0.07 || width < 0.1 || area < 0.02) continue;
+    const normal = new THREE.Vector3();
+    normal[bucket.axis] = bucket.sign;
+    faces.push({
+      axis: bucket.axis,
+      sign: bucket.sign,
+      coord: bucket.coord,
+      center: bucket.box.getCenter(new THREE.Vector3()),
+      width,
+      height,
+      area,
+      normal
+    });
+  }
+
+  if (!faces.length) return [];
+
+  const groups = new Map();
+  faces.forEach((face) => {
+    const key = `${face.axis}${face.sign}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(face);
+  });
+
+  const chosen = [];
+  for (const group of groups.values()) {
+    group.sort((left, right) => right.area - left.area);
+    const outer = group[0];
+    const inset = group
+      .filter((face) => face !== outer && Math.abs(face.coord - outer.coord) > 0.008 && Math.abs(face.coord - outer.coord) < 0.14)
+      .sort((left, right) => right.area - left.area)[0];
+    chosen.push(inset && inset.area > outer.area * 0.7 ? inset : outer);
+  }
+
+  const room = new THREE.Vector3(0, -0.35, 0.45);
+  chosen.forEach((face) => {
+    const toRoom = room.clone().sub(face.center);
+    if (face.normal.dot(toRoom) < 0) face.normal.negate();
+  });
+  chosen.sort((left, right) => right.area - left.area);
+  return chosen.slice(0, 1);
+}
+
+function fallbackDisplayFace(mesh) {
+  const box = new THREE.Box3().setFromObject(mesh);
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const room = new THREE.Vector3(0, center.y, 0.45);
+  const axis = size.x <= size.z ? 'x' : 'z';
+  const normal = new THREE.Vector3();
+  normal[axis] = room[axis] >= center[axis] ? 1 : -1;
+  const width = axis === 'x' ? size.z : size.x;
+  const height = size.y;
+  if (height < 0.07 || width < 0.1) return null;
+  const faceCenter = center.clone();
+  faceCenter[axis] = normal[axis] > 0 ? box.max[axis] : box.min[axis];
+  return { center: faceCenter, width: width * 0.82, height: height * 0.82, normal };
+}
+
+function addScreenPlane(scene, face, name, withText = false) {
+  const aspect = face.width / face.height;
+  const typed = withText ? { experience: 0, projects: 0 } : null;
+  const { texture, regions } = createCouchScreenTexture(aspect, 'home', withText, typed);
+  const material = new THREE.MeshBasicMaterial({
+    map: texture,
+    color: 0xffffff,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+    depthWrite: true
+  });
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(face.width, face.height), material);
+  plane.name = name;
+  plane.userData.aspect = aspect;
+  plane.userData.menuRegions = regions;
+  plane.userData.page = 'home';
+  plane.userData.withText = withText;
+  plane.position.copy(face.center).addScaledVector(face.normal, name === 'couchCenterScreen' ? 0.012 : 0.006);
+  if (face.right && face.up) {
+    plane.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(face.right, face.up, face.normal));
+  } else {
+    plane.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), face.normal);
+  }
+  plane.renderOrder = 4;
+  scene.add(plane);
+  return plane;
+}
+
+export function setCaveScreenPage(scene, page) {
+  if (page === 'home') {
+    startHomeTypewriter(scene);
+    return;
+  }
+  homeTypewriter = null;
+  scene.traverse((object) => {
+    if (!object.isMesh || !object.userData?.withText || object.userData.panelRole) return;
+    const { texture, regions } = createCouchScreenTexture(object.userData.aspect, page, true);
+    object.material.map?.dispose();
+    object.material.map = texture;
+    object.material.needsUpdate = true;
+    object.userData.menuRegions = regions;
+    object.userData.page = page;
+  });
+}
+
+let cachedMenuPlanes = [];
+let experiencePanel = null;
+let projectsPanel = null;
+
+function prepareSidePanel(panel, role) {
+  if (!panel) return;
+  if (role === 'experience') experiencePanel = panel;
+  if (role === 'projects') projectsPanel = panel;
+  if (!panel.userData.blankTexture) {
+    panel.userData.blankTexture = createCouchScreenTexture(panel.userData.aspect, 'home', false).texture;
+  }
+  if (!panel.userData.detailTexture) {
+    const detail = role === 'projects'
+      ? createProjectsPanelTexture(panel.userData.aspect)
+      : createExperiencePanelTexture(panel.userData.aspect);
+    panel.userData.detailTexture = detail.texture;
+    panel.userData.detailRegions = detail.regions;
+  }
+}
+
+export function cacheCaveMenuPlanes(scene) {
+  cachedMenuPlanes = [];
+  scene.traverse((object) => {
+    if (object.isMesh && object.userData?.menuRegions) cachedMenuPlanes.push(object);
+    if (object.isMesh && object.userData?.panelRole) prepareSidePanel(object, object.userData.panelRole);
+  });
+}
+
+function setSidePanel(scene, role, open) {
+  const fallbackName = role === 'projects'
+    ? 'caveScreen-Object_473-lower-left'
+    : 'caveScreen-Object_473-lower-right';
+  const cached = role === 'projects' ? projectsPanel : experiencePanel;
+  const panel = cached || findCaveScreen(scene, fallbackName);
+  if (!panel) return;
+  prepareSidePanel(panel, role);
+  panel.material.map = open ? panel.userData.detailTexture : panel.userData.blankTexture;
+  panel.userData.menuRegions = open ? panel.userData.detailRegions : [];
+  panel.userData.page = open ? role : 'home';
+  panel.material.needsUpdate = true;
+}
+
+export function setExperiencePanel(scene, open) {
+  setSidePanel(scene, 'experience', open);
+}
+
+export function setProjectsPanel(scene, open) {
+  setSidePanel(scene, 'projects', open);
+}
+
+export function getScreenFocusPose(camera, panel, padding = 1.06) {
+  if (!panel) return null;
+  panel.updateWorldMatrix(true, false);
+  const center = new THREE.Vector3();
+  panel.getWorldPosition(center);
+  const normal = new THREE.Vector3(0, 0, 1)
+    .applyQuaternion(panel.getWorldQuaternion(new THREE.Quaternion()))
+    .normalize();
+  if (normal.dot(camera.position.clone().sub(center)) < 0) normal.negate();
+
+  panel.geometry.computeBoundingBox();
+  const size = panel.geometry.boundingBox.getSize(new THREE.Vector3());
+  const vFov = THREE.MathUtils.degToRad(camera.fov);
+  const hFov = 2 * Math.atan(Math.tan(vFov / 2) * camera.aspect);
+  const distV = (size.y * padding * 0.5) / Math.tan(vFov / 2);
+  const distH = (size.x * padding * 0.5) / Math.tan(hFov / 2);
+  const distance = Math.max(distV, distH, 0.4);
+  const position = center.clone().addScaledVector(normal, distance);
+  const lookMatrix = new THREE.Matrix4().lookAt(position, center, new THREE.Vector3(0, 1, 0));
+  return {
+    position,
+    quaternion: new THREE.Quaternion().setFromRotationMatrix(lookMatrix),
+    center
+  };
+}
+
+export function findCaveScreen(scene, name) {
+  if (experiencePanel && experiencePanel.name === name) return experiencePanel;
+  if (projectsPanel && projectsPanel.name === name) return projectsPanel;
+  let found = null;
+  scene.traverse((object) => {
+    if (object.isMesh && object.name === name) found = object;
+  });
+  return found;
+}
+
+export function hitCaveScreenMenu(scene, raycaster) {
+  const planes = cachedMenuPlanes.length
+    ? cachedMenuPlanes
+    : [];
+  if (!planes.length) {
+    scene.traverse((object) => {
+      if (object.isMesh && object.userData?.menuRegions) planes.push(object);
+    });
+  }
+  const hit = raycaster.intersectObjects(planes, false)[0];
+  if (!hit?.uv) return null;
+  const region = hit.object.userData.menuRegions.find((entry) => (
+    hit.uv.x >= entry.u0 && hit.uv.x <= entry.u1 && hit.uv.y >= entry.v0 && hit.uv.y <= entry.v1
+  ));
+  return region ? region.id : null;
+}
+
+function measureScreenFace(mesh) {
+  mesh.updateWorldMatrix(true, false);
+  const geometry = mesh.geometry;
+  const position = geometry.attributes.position;
+  const normal = geometry.attributes.normal;
+  const index = geometry.index;
+  const a = new THREE.Vector3();
+  const b = new THREE.Vector3();
+  const c = new THREE.Vector3();
+  const n = new THREE.Vector3();
+  const triangles = [];
+  const triCount = index ? index.count / 3 : position.count / 3;
+
+  for (let t = 0; t < triCount; t += 1) {
+    const i0 = index ? index.getX(t * 3) : t * 3;
+    const i1 = index ? index.getX(t * 3 + 1) : t * 3 + 1;
+    const i2 = index ? index.getX(t * 3 + 2) : t * 3 + 2;
+    a.fromBufferAttribute(position, i0).applyMatrix4(mesh.matrixWorld);
+    b.fromBufferAttribute(position, i1).applyMatrix4(mesh.matrixWorld);
+    c.fromBufferAttribute(position, i2).applyMatrix4(mesh.matrixWorld);
+    n.fromBufferAttribute(normal, i0).transformDirection(mesh.matrixWorld);
+    if (n.z < 0.95) continue;
+    if (Math.abs(a.z - b.z) > 0.002 || Math.abs(a.z - c.z) > 0.002) continue;
+    triangles.push({
+      z: a.z,
+      minY: Math.min(a.y, b.y, c.y),
+      maxY: Math.max(a.y, b.y, c.y),
+      points: [a.clone(), b.clone(), c.clone()]
+    });
+  }
+
+  const bands = [];
+  triangles
+    .slice()
+    .sort((left, right) => left.minY - right.minY)
+    .forEach((tri) => {
+      const band = bands.find((entry) => Math.abs(entry.z - tri.z) < 0.004 && tri.minY <= entry.maxY + 0.02);
+      if (!band) {
+        bands.push({ z: tri.z, minY: tri.minY, maxY: tri.maxY, box: new THREE.Box3(), points: [] });
+      }
+      const target = band || bands[bands.length - 1];
+      target.minY = Math.min(target.minY, tri.minY);
+      target.maxY = Math.max(target.maxY, tri.maxY);
+      tri.points.forEach((point) => target.box.expandByPoint(point));
+    });
+
+  let best = null;
+  for (const band of bands) {
+    const size = band.box.getSize(new THREE.Vector3());
+    const area = size.x * size.y;
+    if (!best || area > best.area) best = { band, size, area };
+  }
+
+  if (!best) {
+    const box = new THREE.Box3().setFromObject(mesh);
+    return {
+      center: box.getCenter(new THREE.Vector3()),
+      width: Math.max(box.max.x - box.min.x, 0.4),
+      height: Math.max(box.max.y - box.min.y, 0.3),
+      frontZ: box.max.z
+    };
+  }
+
+  return {
+    center: best.band.box.getCenter(new THREE.Vector3()),
+    width: best.size.x,
+    height: best.size.y,
+    frontZ: best.band.z
+  };
+}
+
+function addMeasuredScreen(scene, planes, mesh, predicate, name, pad = 0, extraBottom = 0, withText = false, panelRole = null) {
+  const face = measureFaceRegion(mesh, predicate);
+  if (!face) return;
+  face.width += pad * 2;
+  face.height += pad * 2 + extraBottom;
+  face.center.addScaledVector(face.up, -extraBottom / 2);
+  const plane = addScreenPlane(scene, face, name, withText);
+  if (panelRole) {
+    plane.userData.panelRole = panelRole;
+    plane.userData.menuRegions = [];
+    plane.material.map?.dispose();
+    const { texture } = createCouchScreenTexture(plane.userData.aspect, 'home', false);
+    plane.material.map = texture;
+    plane.material.needsUpdate = true;
+  }
+  planes.push(plane);
+}
+
+function convexHull2D(points) {
+  const pts = points.slice().sort((left, right) => left.u - right.u || left.v - right.v);
+  if (pts.length <= 2) return pts;
+  const cross = (origin, a, b) => (a.u - origin.u) * (b.v - origin.v) - (a.v - origin.v) * (b.u - origin.u);
+  const lower = [];
+  pts.forEach((point) => {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], point) <= 0) lower.pop();
+    lower.push(point);
+  });
+  const upper = [];
+  for (let i = pts.length - 1; i >= 0; i -= 1) {
+    const point = pts[i];
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], point) <= 0) upper.pop();
+    upper.push(point);
+  }
+  upper.pop();
+  lower.pop();
+  return lower.concat(upper);
+}
+
+function uniquePoints(points, tolerance = 0.004) {
+  const unique = [];
+  points.forEach((point) => {
+    if (!unique.some((entry) => entry.distanceTo(point) < tolerance)) unique.push(point.clone());
+  });
+  return unique;
+}
+
+function orderQuadCorners(corners, normal) {
+  const center = new THREE.Vector3();
+  corners.forEach((corner) => center.add(corner));
+  center.multiplyScalar(0.25);
+  const upHint = Math.abs(normal.y) < 0.95 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+  const right = new THREE.Vector3().crossVectors(upHint, normal).normalize();
+  const up = new THREE.Vector3().crossVectors(normal, right).normalize();
+  return corners
+    .slice()
+    .sort((left, rightCorner) => {
+      const leftDelta = left.clone().sub(center);
+      const rightDelta = rightCorner.clone().sub(center);
+      const leftAngle = Math.atan2(leftDelta.dot(up), leftDelta.dot(right));
+      const rightAngle = Math.atan2(rightDelta.dot(up), rightDelta.dot(right));
+      return leftAngle - rightAngle;
+    });
+}
+
+function measureScreenQuad(mesh, predicate, offset = 0.006) {
+  mesh.updateWorldMatrix(true, false);
+  const geometry = mesh.geometry;
+  const position = geometry.attributes.position;
+  const normalAttr = geometry.attributes.normal;
+  const index = geometry.index;
+  if (!position || !normalAttr) return null;
+
+  const a = new THREE.Vector3();
+  const b = new THREE.Vector3();
+  const c = new THREE.Vector3();
+  const n = new THREE.Vector3();
+  const seedPoints = [];
+  const seedNormal = new THREE.Vector3();
+  const candidates = [];
+  const triCount = index ? index.count / 3 : position.count / 3;
+
+  for (let t = 0; t < triCount; t += 1) {
+    const i0 = index ? index.getX(t * 3) : t * 3;
+    const i1 = index ? index.getX(t * 3 + 1) : t * 3 + 1;
+    const i2 = index ? index.getX(t * 3 + 2) : t * 3 + 2;
+    a.fromBufferAttribute(position, i0).applyMatrix4(mesh.matrixWorld);
+    b.fromBufferAttribute(position, i1).applyMatrix4(mesh.matrixWorld);
+    c.fromBufferAttribute(position, i2).applyMatrix4(mesh.matrixWorld);
+    n.fromBufferAttribute(normalAttr, i0).transformDirection(mesh.matrixWorld).normalize();
+    const centroid = new THREE.Vector3(
+      (a.x + b.x + c.x) / 3,
+      (a.y + b.y + c.y) / 3,
+      (a.z + b.z + c.z) / 3
+    );
+    if (!predicate(n, centroid, a, b, c)) continue;
+    const area = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a)).length() * 0.5;
+    const tri = { a: a.clone(), b: b.clone(), c: c.clone(), n: n.clone(), centroid, area };
+    candidates.push(tri);
+    if (area < 0.01) continue;
+    seedPoints.push(tri.a, tri.b, tri.c);
+    seedNormal.add(n);
+  }
+
+  if (seedPoints.length < 3) return null;
+
+  const normal = seedNormal.normalize();
+  const room = new THREE.Vector3(0, -0.35, 0.45);
+  const seedCenter = new THREE.Vector3();
+  seedPoints.forEach((point) => seedCenter.add(point));
+  seedCenter.multiplyScalar(1 / seedPoints.length);
+  if (normal.dot(room.clone().sub(seedCenter)) < 0) normal.negate();
+
+  const upHint = Math.abs(normal.y) < 0.95 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+  const right = new THREE.Vector3().crossVectors(upHint, normal).normalize();
+  const up = new THREE.Vector3().crossVectors(normal, right).normalize();
+
+  let minU = Infinity;
+  let maxU = -Infinity;
+  let minV = Infinity;
+  let maxV = -Infinity;
+  seedPoints.forEach((point) => {
+    const delta = point.clone().sub(seedCenter);
+    minU = Math.min(minU, delta.dot(right));
+    maxU = Math.max(maxU, delta.dot(right));
+    minV = Math.min(minV, delta.dot(up));
+    maxV = Math.max(maxV, delta.dot(up));
+  });
+
+  const points = [];
+  candidates.forEach((tri) => {
+    if (Math.abs(tri.n.dot(normal)) < 0.82) return;
+    const delta = tri.centroid.clone().sub(seedCenter);
+    const u = delta.dot(right);
+    const v = delta.dot(up);
+    if (u < minU - 0.03 || u > maxU + 0.03 || v < minV - 0.03 || v > maxV + 0.03) return;
+    if (Math.abs(delta.dot(normal)) > 0.03) return;
+    points.push(tri.a, tri.b, tri.c);
+  });
+
+  const corners = uniquePoints(points);
+  if (corners.length < 3) return null;
+
+  const projected = corners.map((corner) => {
+    const delta = corner.clone().sub(seedCenter);
+    return { corner, u: delta.dot(right), v: delta.dot(up) };
+  });
+  const hull = convexHull2D(projected);
+  if (hull.length < 3) return null;
+
+  const hullCenter = new THREE.Vector3();
+  hull.forEach((entry) => hullCenter.add(entry.corner));
+  hullCenter.multiplyScalar(1 / hull.length);
+
+  return {
+    corners: hull.map((entry) => (
+      hullCenter.clone()
+        .add(entry.corner.clone().sub(hullCenter).multiplyScalar(1.02))
+        .addScaledVector(normal, offset)
+    )),
+    normal
+  };
+}
+
+function addScreenQuad(scene, quad, name) {
+  const corners = quad.corners;
+  let width = 0.08;
+  let height = 0.06;
+  for (let i = 0; i < corners.length; i += 1) {
+    for (let j = i + 1; j < corners.length; j += 1) {
+      width = Math.max(width, corners[i].distanceTo(corners[j]));
+      height = Math.max(height, Math.abs(corners[i].y - corners[j].y));
+    }
+  }
+  const { texture } = createCouchScreenTexture(width / height, 'home', false);
+  const positions = [];
+  const uvs = [];
+  for (let i = 1; i < corners.length - 1; i += 1) {
+    const tri = [corners[0], corners[i], corners[i + 1]];
+    tri.forEach((corner, index) => {
+      positions.push(corner.x, corner.y, corner.z);
+      uvs.push(index === 0 ? 0 : 1, index === 2 ? 1 : 0);
+    });
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.computeVertexNormals();
+  const material = new THREE.MeshBasicMaterial({
+    map: texture,
+    color: 0xffffff,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+    depthWrite: true
+  });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = name;
+  mesh.renderOrder = 4;
+  scene.add(mesh);
+  return mesh;
+}
+
+function addMeasuredQuad(scene, planes, mesh, predicate, name, offset = 0.006) {
+  const quad = measureScreenQuad(mesh, predicate, offset);
+  if (!quad) return;
+  planes.push(addScreenQuad(scene, quad, name));
+}
+
+export async function setupCouchCenterScreen(root, scene) {
+  await ensureScreenFont();
+  const planes = [];
+  const meshes = {};
+  root.traverse((child) => {
+    if (child.isMesh) meshes[child.name] = child;
+  });
+
+  const centerMesh = meshes.Object_473;
+  if (centerMesh) {
+    const face = measureScreenFace(centerMesh);
+    planes.push(addScreenPlane(scene, {
+      center: new THREE.Vector3(face.center.x, face.center.y, face.frontZ),
+      width: face.width,
+      height: face.height,
+      normal: new THREE.Vector3(0, 0, 1)
+    }, 'couchCenterScreen', true));
+
+    addMeasuredScreen(scene, planes, centerMesh, (n, p) => (
+      n.z > 0.85 && n.x > 0.3 && p.y < -0.1
+    ), 'caveScreen-Object_473-lower-left', 0.004, 0, false, 'projects');
+    addMeasuredScreen(scene, planes, centerMesh, (n, p) => (
+      n.z > 0.85 && n.x < -0.3 && p.y < -0.1
+    ), 'caveScreen-Object_473-lower-right', 0.004, 0, false, 'experience');
+    addMeasuredScreen(scene, planes, centerMesh, (n, p) => (
+      n.z > 0.95 && Math.abs(n.x) < 0.05 && p.y > -0.09
+    ), 'caveScreen-Object_473-upper-center', 0.002, 0.01);
+    addMeasuredScreen(scene, planes, centerMesh, (n, p) => (
+      n.z > 0.85 && n.x > 0.15 && n.x < 0.35 && p.y > -0.09
+    ), 'caveScreen-Object_473-upper-left', 0.003, 0.01);
+    addMeasuredScreen(scene, planes, centerMesh, (n, p) => (
+      n.z > 0.85 && n.x < -0.3 && p.y > -0.09
+    ), 'caveScreen-Object_473-upper-right', 0.003, 0.01);
+  }
+
+  const consoleScreens = meshes.Object_247;
+  if (consoleScreens) {
+    addMeasuredQuad(scene, planes, consoleScreens, (n, p) => (
+      n.z > 0.65 && n.y > 0.5 && n.y < 0.8 && p.x < -0.02 && p.x > -0.34
+    ), 'caveScreen-Object_247-left');
+    addMeasuredQuad(scene, planes, consoleScreens, (n, p) => (
+      n.z > 0.65 && n.y > 0.5 && n.y < 0.8 && p.x > 0.02 && p.x < 0.34
+    ), 'caveScreen-Object_247-right');
+    addMeasuredQuad(scene, planes, consoleScreens, (n, p) => (
+      n.y > 0.78 && n.z > 0.4 && p.x < -0.28
+    ), 'caveScreen-Object_247-outer-left');
+    addMeasuredQuad(scene, planes, consoleScreens, (n, p) => (
+      n.y > 0.78 && n.z > 0.4 && p.x > 0.28
+    ), 'caveScreen-Object_247-outer-right');
+  }
+
+  cacheCaveMenuPlanes(scene);
+  startHomeTypewriter(scene);
+  return planes;
+}
+
+function materialNames(mesh) {
+  const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+  return materials.map((material) => material?.name || '').join(' ');
+}
+
+export function addCaveUnderglow(scene, root) {
+  const existing = scene.getObjectByName('caveUnderglow');
+  if (existing) scene.remove(existing);
+
+  root.updateMatrixWorld(true);
+
+  const carBox = new THREE.Box3();
+  root.traverse((child) => {
+    if (!child.isMesh) return;
+    if (/RubberTyres/.test(materialNames(child))) carBox.expandByObject(child);
+  });
+
+  const group = new THREE.Group();
+  group.name = 'caveUnderglow';
+
+  const center = carBox.isEmpty()
+    ? new THREE.Vector3(3.81, -1.5, -1.08)
+    : carBox.getCenter(new THREE.Vector3());
+  const glowY = carBox.isEmpty() ? -1.64 : carBox.min.y + 0.18;
+
+  [-0.62, 0, 0.62].forEach((offset) => {
+    const light = new THREE.PointLight(0x4ec8ff, 4.2, 2.6, 2);
+    light.position.set(center.x, glowY, center.z + offset);
+    group.add(light);
+  });
+
+  scene.add(group);
+  return group;
 }
 
 export function collectWalkMeshes(root, floorMesh) {
