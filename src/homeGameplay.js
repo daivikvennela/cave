@@ -286,7 +286,7 @@ const EXPERIENCE_ENTRIES = [
     id: 'cloudflare',
     title: 'CLOUDFLARE',
     role: 'Financial Modeling Engineering Intern',
-    dates: 'May 2026 – Dec 2026',
+    dates: '',
     bullets: [
       'Built a permission model for internal AI tools (MCP and LLM layer) that filters records from the R2 blob-storage data lake inside a container, so users see only the revenue, expense and headcount data for their own department and region.',
       'Built Echo, an AI workflow agent deployed to the Corporate Finance department, replacing Scribe, a $70k/year tool.',
@@ -300,7 +300,7 @@ const EXPERIENCE_ENTRIES = [
     id: 'miami-heat',
     title: 'MIAMI HEAT',
     role: 'Data Science Intern',
-    dates: 'Aug 2025 – Jan 2026',
+    dates: '',
     bullets: [
       'Consolidated large video-metadata databases into structured data with SQL ETL pipelines for performance analytics.',
       'Built logistic regression models for player evaluation, and wrote Swift code for the team’s iOS mobile applications.'
@@ -310,7 +310,7 @@ const EXPERIENCE_ENTRIES = [
     id: 'linea-energy',
     title: 'LINEA ENERGY',
     role: 'AI/ML Implementation Intern',
-    dates: 'Jun 2025 – Aug 2025',
+    dates: '',
     bullets: [
       'Deployed containerized multi-agent LLM and RAG systems on Azure, and built evaluation sets to validate their output.',
       'Integrated the Microsoft Graph API through an MCP server; automated battery-arbitrage workflows for energy trading.',
@@ -739,6 +739,20 @@ function createSkillsPanelTexture(aspect = 1, scrollY = 0, typedCount = Infinity
 
   const contentHeight = y + scrollY + canvas.height * 0.06;
   const maxScroll = Math.max(0, contentHeight - canvas.height);
+  if (maxScroll > 0) {
+    const trackTop = headerBottom + 12;
+    const trackH = canvas.height - trackTop - 12;
+    const thumbH = Math.max(36, trackH * (canvas.height / contentHeight));
+    const thumbY = trackTop + (trackH - thumbH) * (scrollY / maxScroll);
+    const barX = canvas.width - 22;
+    ctx.fillStyle = 'rgba(61, 183, 255, 0.32)';
+    ctx.fillRect(barX, trackTop, 8, trackH);
+    ctx.shadowColor = '#3db7ff';
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = '#9be7ff';
+    ctx.fillRect(barX, thumbY, 8, thumbH);
+    ctx.shadowBlur = 0;
+  }
   return { texture: finishPanelTexture(canvas), regions, maxScroll };
 }
 
