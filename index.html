@@ -101,6 +101,16 @@
 
     initSceneNavigation();
 
+    const USER_ONLY = import.meta.env.MODE === 'portfolio';
+    if (USER_ONLY) {
+      document.body.dataset.userOnly = 'true';
+      document.title = 'Daivik Vennela | Portfolio';
+      document.getElementById('settings-wrapper')?.remove();
+      document.getElementById('batcave-hud')?.remove();
+      document.getElementById('fps-button')?.remove();
+      document.getElementById('crosshair')?.remove();
+    }
+
     import * as THREE from 'three';
     import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
     import { PointerLockControls } from 'three/examples/jsm/controls/PointerLockControls.js';
@@ -359,7 +369,9 @@
       });
 
       const VIEW_MODE_KEY = 'batcave_view_mode';
-      let currentViewMode = localStorage.getItem(VIEW_MODE_KEY) === 'admin' ? 'admin' : 'user';
+      let currentViewMode = USER_ONLY
+        ? 'user'
+        : (localStorage.getItem(VIEW_MODE_KEY) === 'admin' ? 'admin' : 'user');
 
       // FPS button logic (admin view only)
       const fpsButton = document.getElementById('fps-button');
@@ -633,8 +645,8 @@
       const viewModeButtons = document.querySelectorAll('.view-mode-btn');
 
       function applyViewMode(mode) {
-        currentViewMode = mode === 'admin' ? 'admin' : 'user';
-        localStorage.setItem(VIEW_MODE_KEY, currentViewMode);
+        currentViewMode = USER_ONLY ? 'user' : (mode === 'admin' ? 'admin' : 'user');
+        if (!USER_ONLY) localStorage.setItem(VIEW_MODE_KEY, currentViewMode);
         const hud = document.getElementById('batcave-hud');
         if (hud) hud.hidden = currentViewMode !== 'admin';
         viewModeButtons.forEach((btn) => {
