@@ -80,8 +80,17 @@
       setupCouchCenterScreen,
       setCaveScreenPage,
       updateHomeTypewriter,
+      updateLogoPulse,
+      updateSkillsTeleprompter,
       setExperiencePanel,
       setProjectsPanel,
+      setSkillsPanel,
+      setContactPanel,
+      openPanelDetail,
+      closePanelDetail,
+      scrollFocusedPanel,
+      openContactMail,
+      openPanelLink,
       addCaveUnderglow,
       getScreenFocusPose,
       findCaveScreen,
@@ -424,6 +433,8 @@
         userPanelFocus = false;
         setExperiencePanel(scene, false);
         setProjectsPanel(scene, false);
+        setSkillsPanel(scene, false);
+        setContactPanel(scene, false);
         setCaveScreenPage(scene, 'home');
         if (!animate) {
           userMoving = false;
@@ -437,24 +448,33 @@
         startUserCameraAnim(USER_HOME, userHomeQuat, 0.8);
       }
 
-      function focusUserOnExperience() {
-        const panel = findCaveScreen(scene, 'caveScreen-Object_473-lower-right');
+      function focusUserOnPanel(panelName, openPanel) {
+        const panel = findCaveScreen(scene, panelName);
         const pose = getScreenFocusPose(camera, panel);
         if (!pose) return;
+        setExperiencePanel(scene, false);
         setProjectsPanel(scene, false);
-        setExperiencePanel(scene, true);
+        setSkillsPanel(scene, false);
+        setContactPanel(scene, false);
+        openPanel(scene, true);
         userPanelFocus = true;
         startUserCameraAnim(pose.position, pose.quaternion, 0.9);
       }
 
+      function focusUserOnExperience() {
+        focusUserOnPanel('caveScreen-Object_473-lower-right', setExperiencePanel);
+      }
+
       function focusUserOnProjects() {
-        const panel = findCaveScreen(scene, 'caveScreen-Object_473-lower-left');
-        const pose = getScreenFocusPose(camera, panel);
-        if (!pose) return;
-        setExperiencePanel(scene, false);
-        setProjectsPanel(scene, true);
-        userPanelFocus = true;
-        startUserCameraAnim(pose.position, pose.quaternion, 0.9);
+        focusUserOnPanel('caveScreen-Object_473-lower-left', setProjectsPanel);
+      }
+
+      function focusUserOnSkills() {
+        focusUserOnPanel('caveScreen-Object_473-upper-left', setSkillsPanel);
+      }
+
+      function focusUserOnContact() {
+        focusUserOnPanel('caveScreen-Object_473-upper-center', setContactPanel);
       }
 
       function moveUserToPointer(event) {
@@ -525,6 +545,11 @@
         if (!userDrag) return;
         if (Math.hypot(e.clientX - userDrag.startX, e.clientY - userDrag.startY) > 5) userDrag.moved = true;
         if (userDrag.moved) {
+          if (userPanelFocus && scrollFocusedPanel((userDrag.lastY - e.clientY) * 1.8)) {
+            userDrag.lastX = e.clientX;
+            userDrag.lastY = e.clientY;
+            return;
+          }
           userLookEuler.setFromQuaternion(camera.quaternion);
           userLookEuler.y -= (e.clientX - userDrag.lastX) * USER_LOOK_SPEED;
           userLookEuler.x -= (e.clientY - userDrag.lastY) * USER_LOOK_SPEED;
@@ -554,6 +579,34 @@
             focusUserOnProjects();
             return;
           }
+          if (menuId === 'skills') {
+            focusUserOnSkills();
+            return;
+          }
+          if (menuId === 'contact') {
+            focusUserOnContact();
+            return;
+          }
+          if (menuId === 'contact-me') {
+            openContactMail();
+            return;
+          }
+          if (menuId && menuId.startsWith('link:')) {
+            openPanelLink(menuId);
+            return;
+          }
+          if (menuId && menuId.startsWith('exp:')) {
+            openPanelDetail(scene, 'exp', menuId.slice(4));
+            return;
+          }
+          if (menuId && menuId.startsWith('proj:')) {
+            openPanelDetail(scene, 'proj', menuId.slice(5));
+            return;
+          }
+          if (menuId === 'back') {
+            closePanelDetail(scene);
+            return;
+          }
           if (menuId === 'home') {
             sendUserHome();
             return;
@@ -568,6 +621,10 @@
       renderer.domElement.addEventListener('pointercancel', () => {
         userDrag = null;
       });
+      renderer.domElement.addEventListener('wheel', (e) => {
+        if (currentViewMode !== 'user' || !userPanelFocus) return;
+        if (scrollFocusedPanel(e.deltaY * 0.85)) e.preventDefault();
+      }, { passive: false });
 
       // Settings & Admin/User View switching
       const settingsButton = document.getElementById('settings-button');
@@ -672,7 +729,7 @@
       // Load Batcave Model
       const loader = new GLTFLoader();
       loader.load(
-        '/static/models/batcave/the_batcave.glb',
+        `${import.meta.env.BASE_URL}static/models/batcave/the_batcave.glb`,
         async function (gltf) {
           try {
           gltf.scene.traverse(child => {
@@ -838,6 +895,8 @@
         camera.position.y = THREE.MathUtils.clamp(camera.position.y, minCameraY, maxCameraY);
         if (currentViewMode === 'admin') updateHud(now, moveState);
         updateHomeTypewriter(now);
+        updateSkillsTeleprompter(now);
+        updateLogoPulse(now);
         renderer.render(scene, camera);
       }
       animate();

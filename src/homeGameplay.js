@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import orbitronFontUrl from './fonts/Orbitron-Variable.ttf?url';
 
 const SPAWN_KEY = 'batcave.spawn';
 
@@ -252,7 +253,7 @@ const SCREEN_FONT = 'Orbitron, sans-serif';
 
 function ensureScreenFont() {
   if (!screenFontReady) {
-    const font = new FontFace('Orbitron', 'url(/src/fonts/Orbitron-Variable.ttf)', { weight: '400 900' });
+    const font = new FontFace('Orbitron', `url(${orbitronFontUrl})`, { weight: '400 900' });
     screenFontReady = font.load().then((loaded) => {
       document.fonts.add(loaded);
     }).catch(() => {});
@@ -265,7 +266,9 @@ const SCREEN_PAGES = {
     header: 'HOME',
     items: [
       { id: 'experience', label: 'EXPERIENCE' },
-      { id: 'projects', label: 'PROJECTS' }
+      { id: 'projects', label: 'PROJECTS' },
+      { id: 'skills', label: 'SKILLS' },
+      { id: 'contact', label: 'CONTACT' }
     ]
   },
   experience: {
@@ -277,6 +280,92 @@ const SCREEN_PAGES = {
     items: [{ id: 'home', label: 'HOME' }]
   }
 };
+
+const EXPERIENCE_ENTRIES = [
+  {
+    id: 'cloudflare',
+    title: 'CLOUDFLARE',
+    role: 'Financial Modeling Engineering Intern',
+    dates: 'May 2026 – Dec 2026',
+    bullets: [
+      'Built a permission model for internal AI tools (MCP and LLM layer) that filters records from the R2 blob-storage data lake inside a container, so users see only the revenue, expense and headcount data for their own department and region.',
+      'Built Echo, an AI workflow agent deployed to the Corporate Finance department, replacing Scribe, a $70k/year tool.',
+      'Built an event-driven CI/CD review bot on Kubernetes: each opened or updated merge request triggers a Cloudflare Worker, and the bot recreates the change in isolation, runs the automated tests and compares the results against production.',
+      'Ran Kubernetes deployments across internal environments, covering manifests, scaling, health checks and monitoring.',
+      'Built Python revenue data pipelines with Kafka and Spark, and used Docker to containerize the Google Cloud Run service that runs the time-series models (AutoARIMA, Chronos-2, AutoGluon) for Corporate Finance’s monthly revenue forecasts.',
+      'Shipped internal services in Go and Python, event-driven Cloudflare Workers, and data transfers from Oracle NetSuite.'
+    ]
+  },
+  {
+    id: 'miami-heat',
+    title: 'MIAMI HEAT',
+    role: 'Data Science Intern',
+    dates: 'Aug 2025 – Jan 2026',
+    bullets: [
+      'Consolidated large video-metadata databases into structured data with SQL ETL pipelines for performance analytics.',
+      'Built logistic regression models for player evaluation, and wrote Swift code for the team’s iOS mobile applications.'
+    ]
+  },
+  {
+    id: 'linea-energy',
+    title: 'LINEA ENERGY',
+    role: 'AI/ML Implementation Intern',
+    dates: 'Jun 2025 – Aug 2025',
+    bullets: [
+      'Deployed containerized multi-agent LLM and RAG systems on Azure, and built evaluation sets to validate their output.',
+      'Integrated the Microsoft Graph API through an MCP server; automated battery-arbitrage workflows for energy trading.',
+      'Built a lease auto-population application that pulls proprietary geospatial and legal data, backed by its own database.',
+      'Built Power BI dashboards on lease, deal and FP&A data, and Power Automate flows for legal document negotiation.'
+    ]
+  }
+];
+
+const PROJECT_ENTRIES = [
+  {
+    id: 'nori-robotics',
+    title: 'NORI ROBOTICS',
+    role: 'Robot Learning Project',
+    dates: '',
+    bullets: [
+      'Worked on training a robot to perform tasks, applying machine learning to robots after years of competing in VEX and FIRST (FRC) robotics.'
+    ],
+    link: {
+      id: 'link:nori',
+      label: 'youtube.com/watch?v=mNsIrcV6JC8',
+      href: 'https://www.youtube.com/watch?v=mNsIrcV6JC8'
+    }
+  },
+  {
+    id: 'galaxy-stardust',
+    title: 'GALAXY STARDUST MAPPING CNN',
+    role: 'UC Berkeley Astronomy',
+    dates: '',
+    bullets: [
+      'Built a convolutional neural network that mapped stardust across an entire galaxy; prepared the data and ran GPU batch jobs on the astronomy department’s clusters, about a day per run.'
+    ]
+  },
+  {
+    id: 'agent-dashboard',
+    title: 'AGENT TRAINING DASHBOARD',
+    role: 'Research recreation',
+    dates: 'Jul 2025 – Present',
+    bullets: [
+      'Recreated a research paper on agent training optimized for DFS, A* and Prim’s algorithms, and built an interactive Python dashboard for ML performance monitoring of the trained agents.'
+    ]
+  }
+];
+
+const SKILL_GROUPS = [
+  { title: 'PLATFORM AND DEVOPS', detail: 'Kubernetes, Docker, Terraform, CI/CD, Git, Linux, monitoring, unit testing' },
+  { title: 'DISTRIBUTED DATA', detail: 'Kafka, Spark, event-driven services, Hadoop, Hive, Dask, PostgreSQL, MySQL, MongoDB, ETL, data validation' },
+  { title: 'CLOUD AND STORAGE', detail: 'GCP (Cloud Run, BigQuery), AWS (S3, Lambda, IAM), Azure, Cloudflare Workers, R2 blob storage' },
+  { title: 'LANGUAGES AND APIS', detail: 'Python, Go, C++, Rust, Java, SQL, JavaScript, TypeScript, Swift, FastAPI, REST APIs, Node.js' },
+  { title: 'MACHINE LEARNING', detail: 'PyTorch, TensorFlow, Keras, scikit-learn, Hugging Face, AutoGluon, LLMs, RAG, MCP, model evaluation' },
+  { title: 'SECURITY AND RELIABILITY', detail: 'Access control, authentication, rate limiting, audit logging, health checks, alerts, dashboards' }
+];
+
+const CONTACT_EMAIL = 'dvennela@berkeley.edu';
+const CONTACT_MAILTO = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(CONTACT_EMAIL)}`;
 
 function canvasRegion(canvas, x, y, width, height) {
   return {
@@ -305,17 +394,29 @@ function drawNeonLabel(ctx, text, x, y, size, visibleCount = text.length) {
   return { width: Math.max(fullWidth, size * 2), height: size * 1.35 };
 }
 
-function drawHomeLogoButton(ctx, x, y, size) {
+let logoPulse = 0;
+
+function drawHomeLogoButton(ctx, x, y, size, pulse = logoPulse) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(size / 120, size / 120);
   ctx.strokeStyle = '#7ad4ff';
   ctx.fillStyle = '#7ad4ff';
-  ctx.shadowColor = '#3db7ff';
-  ctx.shadowBlur = 14;
+  ctx.shadowColor = pulse > 0 ? '#6ad8ff' : '#3db7ff';
+  ctx.shadowBlur = 14 + pulse * 28;
   ctx.lineWidth = 1.7;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
+
+  if (pulse > 0) {
+    ctx.beginPath();
+    ctx.arc(0, 0, 62, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(106, 216, 255, ${0.28 + pulse * 0.55})`;
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+    ctx.strokeStyle = '#7ad4ff';
+    ctx.lineWidth = 1.7;
+  }
 
   ctx.beginPath();
   ctx.arc(0, 0, 56, 0, Math.PI * 2);
@@ -403,60 +504,275 @@ function fitNeonLabel(ctx, text, x, y, size, maxWidth) {
   return drawNeonLabel(ctx, text, x, y, fitted);
 }
 
-function createSidePanelTexture(aspect = 1, entries = []) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = Math.max(512, Math.round(1024 / Math.max(aspect, 0.4)));
-  const ctx = canvas.getContext('2d');
+function fitCenterLine(ctx, text, x, y, size, maxWidth, weight = 500) {
+  let fitted = size;
+  ctx.font = `${weight} ${fitted}px ${SCREEN_FONT}`;
+  while (fitted > 14 && ctx.measureText(text).width > maxWidth) {
+    fitted -= 1;
+    ctx.font = `${weight} ${fitted}px ${SCREEN_FONT}`;
+  }
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y);
+  return fitted;
+}
 
+function wrapCanvasText(ctx, text, maxWidth) {
+  const words = String(text).split(/\s+/);
+  const lines = [];
+  let current = '';
+  words.forEach((word) => {
+    const next = current ? `${current} ${word}` : word;
+    if (ctx.measureText(next).width <= maxWidth) {
+      current = next;
+      return;
+    }
+    if (current) lines.push(current);
+    current = word;
+  });
+  if (current) lines.push(current);
+  return lines;
+}
+
+function makePanelCanvas(aspect = 1) {
+  const canvas = document.createElement('canvas');
+  const safeAspect = Math.max(aspect, 0.4);
+  canvas.width = 1024;
+  canvas.height = Math.max(280, Math.round(1024 / safeAspect));
+  const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#000000';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
+  return { canvas, ctx };
+}
 
-  const logoSize = Math.round(canvas.height * 0.18);
-  const buttonX = canvas.width / 2;
-  const buttonY = canvas.height * 0.16;
-  const buttonBox = drawHomeLogoButton(ctx, buttonX, buttonY, logoSize);
-
-  const startY = 0.4;
-  const step = entries.length > 2 ? 0.18 : 0.24;
-  entries.forEach((entry, index) => {
-    const y = canvas.height * (startY + index * step);
-    fitNeonLabel(ctx, entry.title, canvas.width / 2, y, Math.round(canvas.height * 0.085), canvas.width * 0.86);
-    ctx.font = `500 ${Math.round(canvas.height * 0.042)}px ${SCREEN_FONT}`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#8ec8ef';
-    ctx.shadowColor = '#3db7ff';
-    ctx.shadowBlur = 10;
-    ctx.fillText(entry.detail, canvas.width / 2, y + canvas.height * 0.07);
-    ctx.shadowBlur = 0;
-  });
-
+function finishPanelTexture(canvas) {
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
-  return {
-    texture,
-    regions: [{
-      id: 'home',
-      ...canvasRegion(canvas, buttonX, buttonY, buttonBox.width, buttonBox.height)
-    }]
+  return texture;
+}
+
+function drawPanelLogo(ctx, canvas, regions, logoId) {
+  const logoSize = Math.round(canvas.height * 0.14);
+  const buttonX = canvas.width / 2;
+  const buttonY = canvas.height * 0.12;
+  const buttonBox = drawHomeLogoButton(ctx, buttonX, buttonY, logoSize);
+  regions.push({
+    id: logoId,
+    ...canvasRegion(canvas, buttonX, buttonY, buttonBox.width * 1.35, buttonBox.height * 1.35)
+  });
+  return buttonY + logoSize * 0.7;
+}
+
+function createListPanelTexture(aspect, entries, idPrefix) {
+  const { canvas, ctx } = makePanelCanvas(aspect);
+  const regions = [];
+  const contentTop = drawPanelLogo(ctx, canvas, regions, 'home');
+  const startY = Math.max(contentTop + canvas.height * 0.08, canvas.height * 0.32);
+  const step = (canvas.height * 0.62) / Math.max(entries.length, 1);
+
+  entries.forEach((entry, index) => {
+    const y = startY + index * step;
+    const titleBox = fitNeonLabel(ctx, entry.title, canvas.width / 2, y, Math.round(canvas.height * 0.07), canvas.width * 0.86);
+    ctx.fillStyle = '#8ec8ef';
+    ctx.shadowColor = '#3db7ff';
+    ctx.shadowBlur = 10;
+    const subtitle = [entry.role, entry.dates].filter(Boolean).join('  ·  ');
+    fitCenterLine(ctx, subtitle, canvas.width / 2, y + canvas.height * 0.055, Math.round(canvas.height * 0.034), canvas.width * 0.86);
+    ctx.shadowBlur = 0;
+    regions.push({
+      id: `${idPrefix}:${entry.id}`,
+      ...canvasRegion(canvas, canvas.width / 2, y + canvas.height * 0.02, Math.max(titleBox.width, canvas.width * 0.8), step * 0.82)
+    });
+  });
+
+  return { texture: finishPanelTexture(canvas), regions, maxScroll: 0 };
+}
+
+function createDetailPanelTexture(aspect, entry, scrollY = 0, logoId = 'back') {
+  const { canvas, ctx } = makePanelCanvas(aspect);
+  const regions = [];
+  const headerBottom = drawPanelLogo(ctx, canvas, regions, logoId);
+  const padX = canvas.width * 0.08;
+  const maxWidth = canvas.width - padX * 2;
+  const titleSize = Math.round(canvas.height * 0.062);
+  const metaSize = Math.round(canvas.height * 0.032);
+  const bodySize = Math.round(canvas.height * 0.034);
+  const lineGap = bodySize * 1.38;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, headerBottom, canvas.width, canvas.height - headerBottom);
+  ctx.clip();
+
+  let y = headerBottom + canvas.height * 0.06 - scrollY;
+  fitNeonLabel(ctx, entry.title, canvas.width / 2, y, titleSize, maxWidth);
+  y += titleSize * 0.95;
+  ctx.font = `500 ${metaSize}px ${SCREEN_FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#8ec8ef';
+  ctx.shadowColor = '#3db7ff';
+  ctx.shadowBlur = 8;
+  if (entry.role) {
+    fitCenterLine(ctx, entry.role, canvas.width / 2, y, metaSize, maxWidth);
+    y += metaSize * 1.35;
+  }
+  if (entry.dates) {
+    fitCenterLine(ctx, entry.dates, canvas.width / 2, y, metaSize, maxWidth);
+    y += metaSize * 1.5;
+  } else {
+    y += metaSize * 0.6;
+  }
+  ctx.shadowBlur = 0;
+
+  ctx.textAlign = 'left';
+  ctx.font = `500 ${bodySize}px ${SCREEN_FONT}`;
+  (entry.bullets || []).forEach((bullet) => {
+    const lines = wrapCanvasText(ctx, bullet, maxWidth - bodySize * 1.3);
+    ctx.fillStyle = '#7ad4ff';
+    ctx.shadowColor = '#3db7ff';
+    ctx.shadowBlur = 8;
+    ctx.fillText('•', padX, y);
+    lines.forEach((line) => {
+      ctx.fillText(line, padX + bodySize * 1.15, y);
+      y += lineGap;
+    });
+    ctx.shadowBlur = 0;
+    y += bodySize * 0.45;
+  });
+
+  if (entry.link) {
+    y += bodySize * 0.3;
+    ctx.font = `600 ${bodySize}px ${SCREEN_FONT}`;
+    ctx.fillStyle = '#9be0ff';
+    ctx.shadowColor = '#3db7ff';
+    ctx.shadowBlur = 10;
+    ctx.fillText(entry.link.label, padX, y);
+    const linkWidth = ctx.measureText(entry.link.label).width;
+    ctx.shadowBlur = 0;
+    if (y > headerBottom && y < canvas.height) {
+      regions.push({
+        id: entry.link.id,
+        ...canvasRegion(canvas, padX + linkWidth / 2, y, linkWidth + 16, bodySize * 1.6)
+      });
+    }
+    y += lineGap;
+  }
+
+  ctx.restore();
+
+  const contentHeight = y + scrollY + canvas.height * 0.08;
+  const maxScroll = Math.max(0, contentHeight - canvas.height);
+  if (maxScroll > 0) {
+    const trackH = canvas.height - headerBottom - 24;
+    const thumbH = Math.max(36, trackH * (canvas.height / contentHeight));
+    const thumbY = headerBottom + 12 + (trackH - thumbH) * (scrollY / maxScroll);
+    ctx.fillStyle = 'rgba(61, 183, 255, 0.18)';
+    ctx.fillRect(canvas.width - 18, headerBottom + 12, 6, trackH);
+    ctx.fillStyle = '#7ad4ff';
+    ctx.fillRect(canvas.width - 18, thumbY, 6, thumbH);
+  }
+
+  return { texture: finishPanelTexture(canvas), regions, maxScroll };
+}
+
+function drawSkillsLogo(ctx, canvas, regions) {
+  const logoSize = Math.round(canvas.height * 0.16);
+  const buttonX = canvas.width - logoSize * 0.85;
+  const buttonY = logoSize * 0.72;
+  const buttonBox = drawHomeLogoButton(ctx, buttonX, buttonY, logoSize);
+  regions.push({
+    id: 'home',
+    ...canvasRegion(canvas, buttonX, buttonY, buttonBox.width * 1.25, buttonBox.height * 1.25)
+  });
+  return buttonY + logoSize * 0.55;
+}
+
+function skillsCharCount() {
+  return SKILL_GROUPS.reduce((total, group) => total + group.title.length + group.detail.length, 0);
+}
+
+function createSkillsPanelTexture(aspect = 1, scrollY = 0, typedCount = Infinity) {
+  const { canvas, ctx } = makePanelCanvas(aspect);
+  const regions = [];
+  const headerBottom = drawSkillsLogo(ctx, canvas, regions);
+  const padX = canvas.width * 0.06;
+  const maxWidth = canvas.width - padX * 2 - canvas.height * 0.16;
+  const titleSize = Math.round(canvas.height * 0.082);
+  const bodySize = Math.round(canvas.height * 0.06);
+  const lineGap = bodySize * 1.45;
+  let remaining = typedCount;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, headerBottom, canvas.width, canvas.height - headerBottom);
+  ctx.clip();
+
+  let y = headerBottom + canvas.height * 0.08 - scrollY;
+
+  SKILL_GROUPS.forEach((group) => {
+    if (remaining <= 0) return;
+    const titleShown = group.title.slice(0, remaining);
+    remaining -= group.title.length;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.font = `600 ${titleSize}px ${SCREEN_FONT}`;
+    ctx.fillStyle = '#7ad4ff';
+    ctx.shadowColor = '#3db7ff';
+    ctx.shadowBlur = 8;
+    ctx.fillText(titleShown, padX, y);
+    ctx.shadowBlur = 0;
+    y += titleSize * 1.3;
+    if (remaining <= 0) return;
+    const detailShown = group.detail.slice(0, remaining);
+    remaining -= group.detail.length;
+    ctx.font = `500 ${bodySize}px ${SCREEN_FONT}`;
+    ctx.fillStyle = '#8ec8ef';
+    wrapCanvasText(ctx, detailShown, maxWidth).forEach((line) => {
+      ctx.fillText(line, padX, y);
+      y += lineGap;
+    });
+    y += bodySize * 0.75;
+  });
+  ctx.restore();
+
+  const contentHeight = y + scrollY + canvas.height * 0.06;
+  const maxScroll = Math.max(0, contentHeight - canvas.height);
+  return { texture: finishPanelTexture(canvas), regions, maxScroll };
+}
+
+function createContactPanelTexture(aspect = 1) {
+  const { canvas, ctx } = makePanelCanvas(aspect);
+  const regions = [];
+  drawPanelLogo(ctx, canvas, regions, 'home');
+  const size = Math.round(canvas.height * 0.16);
+  const pulse = logoPulse;
+  ctx.font = `600 ${size}px ${SCREEN_FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = '#6ad8ff';
+  ctx.shadowBlur = 14 + pulse * 30;
+  ctx.fillStyle = pulse > 0.55 ? '#b7f0ff' : '#7ad4ff';
+  ctx.fillText('CONTACT ME', canvas.width / 2, canvas.height * 0.58);
+  ctx.shadowBlur = 0;
+  const box = {
+    width: Math.max(ctx.measureText('CONTACT ME').width, size * 2),
+    height: size * 1.35
   };
+  regions.push({
+    id: 'contact-me',
+    ...canvasRegion(canvas, canvas.width / 2, canvas.height * 0.58, Math.max(box.width, canvas.width * 0.7), canvas.height * 0.32)
+  });
+  return { texture: finishPanelTexture(canvas), regions, maxScroll: 0 };
 }
 
 function createExperiencePanelTexture(aspect = 1) {
-  return createSidePanelTexture(aspect, [
-    { title: 'CLOUDFLARE', detail: 'Placeholder role' },
-    { title: 'LINEA ENERGY', detail: 'Placeholder role' }
-  ]);
+  return createListPanelTexture(aspect, EXPERIENCE_ENTRIES, 'exp');
 }
 
 function createProjectsPanelTexture(aspect = 1) {
-  return createSidePanelTexture(aspect, [
-    { title: 'GALAXY DUST MAPPING', detail: 'Sample project' },
-    { title: 'COT AGENTS DASHBOARD', detail: 'Sample project' },
-    { title: 'OPENCV MODEL FOR LIVE NBA FEEDS', detail: 'Sample project' }
-  ]);
+  return createListPanelTexture(aspect, PROJECT_ENTRIES, 'proj');
 }
 
 function createCouchScreenTexture(aspect = 1024 / 524, page = 'home', withText = false, typed = null) {
@@ -471,11 +787,11 @@ function createCouchScreenTexture(aspect = 1024 / 524, page = 'home', withText =
   const regions = [];
   if (withText) {
     const content = SCREEN_PAGES[page] || SCREEN_PAGES.home;
-    const itemSize = Math.round(canvas.height * 0.121);
+    const itemSize = Math.round(canvas.height * (page === 'home' ? 0.092 : 0.121));
     if (page === 'home') {
-      const logoSize = Math.round(canvas.height * 0.18);
-      const logoY = canvas.height * 0.32;
-      const box = drawHomeLogoButton(ctx, canvas.width / 2, logoY, logoSize);
+      const logoSize = Math.round(canvas.height * 0.16);
+      const logoY = canvas.height * 0.24;
+      const box = drawHomeLogoButton(ctx, canvas.width / 2, logoY, logoSize, 0);
       regions.push({ id: 'home', ...canvasRegion(canvas, canvas.width / 2, logoY, box.width, box.height) });
     } else {
       const logoSize = Math.round(canvas.height * 0.18);
@@ -484,7 +800,7 @@ function createCouchScreenTexture(aspect = 1024 / 524, page = 'home', withText =
       regions.push({ id: 'home', ...canvasRegion(canvas, canvas.width / 2, logoY, box.width, box.height) });
     }
     content.items.forEach((item, index) => {
-      const y = canvas.height * (page === 'home' ? (0.56 + index * 0.2) : (0.5 + index * 0.2));
+      const y = canvas.height * (page === 'home' ? (0.40 + index * 0.13) : (0.5 + index * 0.2));
       if (item.id === 'home') {
         return;
       }
@@ -527,7 +843,7 @@ export function startHomeTypewriter(scene) {
     start: performance.now(),
     lastKey: ''
   };
-  paintHomeTypewriter(plane, { experience: 0, projects: 0 });
+  paintHomeTypewriter(plane, { experience: 0, projects: 0, skills: 0, contact: 0 });
 }
 
 export function updateHomeTypewriter(now = performance.now()) {
@@ -535,12 +851,14 @@ export function updateHomeTypewriter(now = performance.now()) {
   const elapsed = (now - homeTypewriter.start) / 1000;
   const experience = Math.min(10, Math.floor(Math.min(elapsed, 1) * 10));
   const projects = elapsed < 1 ? 0 : Math.min(8, Math.floor(Math.min(elapsed - 1, 1) * 8));
-  const key = `${experience}:${projects}`;
+  const skills = elapsed < 2 ? 0 : Math.min(6, Math.floor(Math.min(elapsed - 2, 1) * 6));
+  const contact = elapsed < 3 ? 0 : Math.min(7, Math.floor(Math.min(elapsed - 3, 1) * 7));
+  const key = `${experience}:${projects}:${skills}:${contact}`;
   if (key !== homeTypewriter.lastKey) {
     homeTypewriter.lastKey = key;
-    paintHomeTypewriter(homeTypewriter.plane, { experience, projects });
+    paintHomeTypewriter(homeTypewriter.plane, { experience, projects, skills, contact });
   }
-  if (elapsed >= 2) homeTypewriter = null;
+  if (elapsed >= 4) homeTypewriter = null;
 }
 
 function measureFaceRegion(mesh, predicate) {
@@ -782,28 +1100,97 @@ export function setCaveScreenPage(scene, page) {
 let cachedMenuPlanes = [];
 let experiencePanel = null;
 let projectsPanel = null;
+let skillsPanel = null;
+let contactPanel = null;
+let focusedScrollPanel = null;
+
+function panelForRole(role) {
+  if (role === 'projects') return projectsPanel;
+  if (role === 'skills') return skillsPanel;
+  if (role === 'contact') return contactPanel;
+  return experiencePanel;
+}
+
+function paintPanel(panel, painted) {
+  if (!panel || !painted) return;
+  panel.material.map?.dispose();
+  panel.material.map = painted.texture;
+  panel.userData.menuRegions = painted.regions;
+  panel.userData.maxScroll = painted.maxScroll || 0;
+  panel.material.needsUpdate = true;
+}
+
+function currentDetailEntry(panel) {
+  if (!panel?.userData.detailId) return null;
+  const list = panel.userData.panelRole === 'projects' ? PROJECT_ENTRIES : EXPERIENCE_ENTRIES;
+  return list.find((entry) => entry.id === panel.userData.detailId) || null;
+}
+
+function refreshOpenPanel(panel) {
+  if (!panel) return;
+  const role = panel.userData.panelRole;
+  const scrollY = panel.userData.scrollY || 0;
+  if (role === 'skills') {
+    if (panel.userData.page !== 'skills') {
+      panel.material.map = panel.userData.blankTexture;
+      panel.userData.menuRegions = [];
+      panel.userData.maxScroll = 0;
+      panel.material.needsUpdate = true;
+      return;
+    }
+    paintPanel(panel, createSkillsPanelTexture(panel.userData.aspect, scrollY, skillsTyped));
+    return;
+  }
+  if (role === 'contact') {
+    if (panel.userData.page !== 'contact') {
+      panel.material.map = panel.userData.blankTexture;
+      panel.userData.menuRegions = [];
+      panel.userData.maxScroll = 0;
+      panel.material.needsUpdate = true;
+      return;
+    }
+    paintPanel(panel, createContactPanelTexture(panel.userData.aspect));
+    return;
+  }
+  if (role === 'experience' || role === 'projects') {
+    if (panel.userData.page !== role) {
+      panel.material.map = panel.userData.blankTexture;
+      panel.userData.menuRegions = [];
+      panel.userData.maxScroll = 0;
+      panel.material.needsUpdate = true;
+      return;
+    }
+    const detail = currentDetailEntry(panel);
+    paintPanel(panel, detail
+      ? createDetailPanelTexture(panel.userData.aspect, detail, scrollY, 'back')
+      : (role === 'projects'
+        ? createProjectsPanelTexture(panel.userData.aspect)
+        : createExperiencePanelTexture(panel.userData.aspect)));
+  }
+}
 
 function prepareSidePanel(panel, role) {
   if (!panel) return;
   if (role === 'experience') experiencePanel = panel;
   if (role === 'projects') projectsPanel = panel;
+  if (role === 'skills') skillsPanel = panel;
+  if (role === 'contact') contactPanel = panel;
+  panel.userData.scrollY = 0;
+  panel.userData.detailId = null;
   if (!panel.userData.blankTexture) {
     panel.userData.blankTexture = createCouchScreenTexture(panel.userData.aspect, 'home', false).texture;
   }
-  if (!panel.userData.detailTexture) {
-    const detail = role === 'projects'
-      ? createProjectsPanelTexture(panel.userData.aspect)
-      : createExperiencePanelTexture(panel.userData.aspect);
-    panel.userData.detailTexture = detail.texture;
-    panel.userData.detailRegions = detail.regions;
+  if (role === 'skills' || role === 'contact') {
+    panel.userData.page = 'home';
+    refreshOpenPanel(panel);
   }
 }
 
 export function cacheCaveMenuPlanes(scene) {
   cachedMenuPlanes = [];
   scene.traverse((object) => {
-    if (object.isMesh && object.userData?.menuRegions) cachedMenuPlanes.push(object);
     if (object.isMesh && object.userData?.panelRole) prepareSidePanel(object, object.userData.panelRole);
+    if (object.isMesh && object.userData?.menuRegions) cachedMenuPlanes.push(object);
   });
 }
 
@@ -811,14 +1198,14 @@ function setSidePanel(scene, role, open) {
   const fallbackName = role === 'projects'
     ? 'caveScreen-Object_473-lower-left'
     : 'caveScreen-Object_473-lower-right';
-  const cached = role === 'projects' ? projectsPanel : experiencePanel;
-  const panel = cached || findCaveScreen(scene, fallbackName);
+  const panel = panelForRole(role) || findCaveScreen(scene, fallbackName);
   if (!panel) return;
   prepareSidePanel(panel, role);
-  panel.material.map = open ? panel.userData.detailTexture : panel.userData.blankTexture;
-  panel.userData.menuRegions = open ? panel.userData.detailRegions : [];
+  panel.userData.scrollY = 0;
+  panel.userData.detailId = null;
   panel.userData.page = open ? role : 'home';
-  panel.material.needsUpdate = true;
+  focusedScrollPanel = open ? panel : (focusedScrollPanel === panel ? null : focusedScrollPanel);
+  refreshOpenPanel(panel);
 }
 
 export function setExperiencePanel(scene, open) {
@@ -827,6 +1214,114 @@ export function setExperiencePanel(scene, open) {
 
 export function setProjectsPanel(scene, open) {
   setSidePanel(scene, 'projects', open);
+}
+
+let skillsTeleprompter = null;
+let skillsTyped = Infinity;
+
+export function setSkillsPanel(scene, open) {
+  const panel = skillsPanel || findCaveScreen(scene, 'caveScreen-Object_473-upper-left');
+  if (!panel) return;
+  prepareSidePanel(panel, 'skills');
+  panel.userData.scrollY = 0;
+  panel.userData.page = open ? 'skills' : 'home';
+  panel.userData.userScrollAt = 0;
+  focusedScrollPanel = open ? panel : (focusedScrollPanel === panel ? null : focusedScrollPanel);
+  if (open) {
+    skillsTyped = 0;
+    skillsTeleprompter = { start: performance.now() };
+  } else {
+    skillsTyped = Infinity;
+    skillsTeleprompter = null;
+  }
+  refreshOpenPanel(panel);
+}
+
+export function updateSkillsTeleprompter(now = performance.now()) {
+  if (!skillsTeleprompter || skillsPanel?.userData.page !== 'skills') return;
+  const total = skillsCharCount();
+  const typed = Math.min(total, Math.floor(((now - skillsTeleprompter.start) / 1000) * 38));
+  if (typed === skillsTyped && typed < total) return;
+  skillsTyped = typed;
+  const follow = !skillsPanel.userData.userScrollAt || (now - skillsPanel.userData.userScrollAt > 1800);
+  const preview = createSkillsPanelTexture(skillsPanel.userData.aspect, 0, skillsTyped);
+  if (follow) skillsPanel.userData.scrollY = preview.maxScroll;
+  preview.texture.dispose();
+  refreshOpenPanel(skillsPanel);
+  if (typed >= total) skillsTeleprompter = null;
+}
+
+export function setContactPanel(scene, open) {
+  const panel = contactPanel || findCaveScreen(scene, 'caveScreen-Object_473-upper-center');
+  if (!panel) return;
+  prepareSidePanel(panel, 'contact');
+  panel.userData.page = open ? 'contact' : 'home';
+  focusedScrollPanel = null;
+  refreshOpenPanel(panel);
+}
+
+export function openPanelDetail(scene, kind, id) {
+  const role = kind === 'proj' ? 'projects' : 'experience';
+  const panel = panelForRole(role);
+  if (!panel) return;
+  panel.userData.detailId = id;
+  panel.userData.scrollY = 0;
+  panel.userData.page = role;
+  focusedScrollPanel = panel;
+  refreshOpenPanel(panel);
+}
+
+export function closePanelDetail(scene) {
+  const panel = focusedScrollPanel;
+  if (!panel || !panel.userData.detailId) return false;
+  panel.userData.detailId = null;
+  panel.userData.scrollY = 0;
+  refreshOpenPanel(panel);
+  return true;
+}
+
+export function scrollFocusedPanel(deltaY) {
+  const panel = focusedScrollPanel;
+  if (!panel || !(panel.userData.maxScroll > 0)) return false;
+  const next = THREE.MathUtils.clamp((panel.userData.scrollY || 0) + deltaY, 0, panel.userData.maxScroll);
+  if (next === panel.userData.scrollY) return true;
+  panel.userData.scrollY = next;
+  panel.userData.userScrollAt = performance.now();
+  refreshOpenPanel(panel);
+  return true;
+}
+
+let lastPulsePaint = 0;
+
+function activePulsePanel() {
+  if (skillsPanel?.userData.page === 'skills') return skillsPanel;
+  if (contactPanel?.userData.page === 'contact') return contactPanel;
+  if (experiencePanel?.userData.page === 'experience') return experiencePanel;
+  if (projectsPanel?.userData.page === 'projects') return projectsPanel;
+  return null;
+}
+
+export function updateLogoPulse(now = performance.now()) {
+  const panel = activePulsePanel();
+  if (!panel) {
+    logoPulse = 0;
+    return;
+  }
+  if (now - lastPulsePaint < 50) return;
+  lastPulsePaint = now;
+  logoPulse = 0.5 + 0.5 * Math.sin(now / 260);
+  refreshOpenPanel(panel);
+}
+
+export function openContactMail() {
+  window.open(CONTACT_MAILTO, '_blank', 'noopener,noreferrer');
+}
+
+export function openPanelLink(id) {
+  const project = PROJECT_ENTRIES.find((entry) => entry.link?.id === id);
+  if (!project?.link?.href) return false;
+  window.open(project.link.href, '_blank', 'noopener,noreferrer');
+  return true;
 }
 
 export function getScreenFocusPose(camera, panel, padding = 1.06) {
@@ -858,6 +1353,8 @@ export function getScreenFocusPose(camera, panel, padding = 1.06) {
 export function findCaveScreen(scene, name) {
   if (experiencePanel && experiencePanel.name === name) return experiencePanel;
   if (projectsPanel && projectsPanel.name === name) return projectsPanel;
+  if (skillsPanel && skillsPanel.name === name) return skillsPanel;
+  if (contactPanel && contactPanel.name === name) return contactPanel;
   let found = null;
   scene.traverse((object) => {
     if (object.isMesh && object.name === name) found = object;
@@ -1186,10 +1683,10 @@ export async function setupCouchCenterScreen(root, scene) {
     ), 'caveScreen-Object_473-lower-right', 0.004, 0, false, 'experience');
     addMeasuredScreen(scene, planes, centerMesh, (n, p) => (
       n.z > 0.95 && Math.abs(n.x) < 0.05 && p.y > -0.09
-    ), 'caveScreen-Object_473-upper-center', 0.002, 0.01);
+    ), 'caveScreen-Object_473-upper-center', 0.002, 0.01, false, 'contact');
     addMeasuredScreen(scene, planes, centerMesh, (n, p) => (
       n.z > 0.85 && n.x > 0.15 && n.x < 0.35 && p.y > -0.09
-    ), 'caveScreen-Object_473-upper-left', 0.003, 0.01);
+    ), 'caveScreen-Object_473-upper-left', 0.003, 0.01, false, 'skills');
     addMeasuredScreen(scene, planes, centerMesh, (n, p) => (
       n.z > 0.85 && n.x < -0.3 && p.y > -0.09
     ), 'caveScreen-Object_473-upper-right', 0.003, 0.01);
